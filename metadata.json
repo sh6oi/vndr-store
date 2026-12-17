@@ -1,0 +1,6 @@
+{
+  "name": "حاسبة سلة شي إن",
+  "description": "موقع بسيط لحساب أسعار منتجات سلة شي إن بالتفصيل بالدولار الأمريكي والدينار العراقي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
