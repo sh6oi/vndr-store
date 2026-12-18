@@ -8,6 +8,7 @@ import { initializeApp as initFirebaseAdminApp, getApps as getFirebaseAdminApps,
 import { getAuth as getFirebaseAdminAuth } from 'firebase-admin/auth';
 import { createServer as createViteServer } from 'vite';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import {
   CORE_SHEIN_CHANNELS,
   applySyncedStockToItems,
@@ -15,6 +16,7 @@ import {
   fetchSheinCatalogPage,
   fetchSheinProductDetail,
   fetchSheinTrendTabs,
+  getIndexedCatalogItemPrice,
   searchSheinLive,
   startSilentStockSyncScheduler,
 } from './server/sheinCatalog.ts';
@@ -36,7 +38,7 @@ const adminAuth = getFirebaseAdminAuth(adminApp);
 const r2UploadMiddleware = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 6 * 1024 * 1024,
+    fileSize: 5 * 1024 * 1024,
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
@@ -48,6 +50,90 @@ const r2UploadMiddleware = multer({
     }
   },
 });
+
+function detectImageSignature(buf: Buffer): { mime: string; ext: 'jpg' | 'png' | 'webp' } | null {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (
+    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buf.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+const MAX_RATE_BUCKETS = 3000;
+
+function createRateLimiter(bucketName: string, maxRequests: number, windowMs: number) {
+  return (req: Request, res: Response, next: () => void) => {
+    const ip =
+      String(req.ip || req.socket.remoteAddress || 'unknown')
+        .split(',')[0]
+        .trim()
+        .slice(0, 64) || 'unknown';
+    const key = `${bucketName}:${ip}`;
+    const now = Date.now();
+    const existing = rateBuckets.get(key);
+    if (!existing || now > existing.resetAt) {
+      if (rateBuckets.size >= MAX_RATE_BUCKETS && !rateBuckets.has(key)) {
+        const oldest = rateBuckets.keys().next().value;
+        if (oldest) rateBuckets.delete(oldest);
+      }
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+    if (existing.count >= maxRequests) {
+      res.status(429).json({
+        error: 'تم تجاوز الحد المسموح من الطلبات مؤقتاً. يرجى المحاولة بعد دقيقة.',
+      });
+      return;
+    }
+    existing.count += 1;
+    next();
+  };
+}
+
+function isAllowedBrowserOrigin(req: Request): boolean {
+  const rawOrigin = req.headers.origin;
+  if (!rawOrigin) return true;
+  try {
+    const parsed = new URL(rawOrigin);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const reqHost = String(req.get('x-forwarded-host') || req.get('host') || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (reqHost && parsed.host.toLowerCase() === reqHost) return true;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.web.app') ||
+      host.endsWith('.firebaseapp.com') ||
+      host.endsWith('.github.io')
+    );
+  } catch {
+    return false;
+  }
+}
 
 async function requireVerifiedFirebaseUser(
   req: Request
@@ -686,6 +772,7 @@ async function fetchSheinCartData(groupId: string, localCountry: string) {
 }
 
 interface SharedFenderCartItem {
+  goodsId: string;
   sku: string;
   name: string;
   colorName: string;
@@ -694,14 +781,13 @@ interface SharedFenderCartItem {
   priceUsd: number;
   originalPriceUsd: number | null;
   image: string;
-  source: 'store' | 'shein-link';
+  source: 'store';
 }
 
 interface SharedFenderCartRecord {
   shareId: string;
   createdAt: string;
   items: SharedFenderCartItem[];
-  importedSheinUrl: string | null;
   promoCode: string | null;
   promoDiscountPercent: number;
   totalCount: number;
@@ -716,9 +802,10 @@ const MAX_SHARED_CARTS = 500;
 
 function generateShareId(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(6);
   let out = 'FN';
   for (let i = 0; i < 6; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
+    out += chars[bytes[i] % chars.length];
   }
   return out;
 }
@@ -728,27 +815,38 @@ function sanitizeSharedCartItem(raw: unknown): SharedFenderCartItem | null {
   const obj = raw as Record<string, unknown>;
   const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 180) : '';
   if (!name) return null;
+  const goodsId =
+    typeof obj.goodsId === 'string'
+      ? obj.goodsId.trim().slice(0, 48)
+      : typeof obj.productId === 'string'
+        ? obj.productId.trim().slice(0, 48)
+        : '';
   const sku = typeof obj.sku === 'string' ? obj.sku.trim().slice(0, 48) : '';
   const colorName =
     typeof obj.colorName === 'string' ? obj.colorName.trim().slice(0, 48) : '';
   const size = typeof obj.size === 'string' ? obj.size.trim().slice(0, 32) : '';
   const quantity = Math.max(1, Math.min(99, Math.round(Number(obj.quantity) || 1)));
-  const priceUsd = Math.max(0, Math.min(10000, Number(obj.priceUsd) || 0));
+
+  let priceUsd = Math.max(0.1, Math.min(10000, Number(obj.priceUsd) || 0));
   const rawOrig = obj.originalPriceUsd !== null && obj.originalPriceUsd !== undefined
     ? Number(obj.originalPriceUsd)
     : null;
-  const originalPriceUsd =
+  let originalPriceUsd =
     rawOrig !== null && Number.isFinite(rawOrig) && rawOrig > priceUsd
       ? Math.min(10000, rawOrig)
       : null;
+
+  const indexed = goodsId ? getIndexedCatalogItemPrice(goodsId) : null;
+  if (indexed && indexed.priceUsd > 0) {
+    priceUsd = indexed.priceUsd;
+    originalPriceUsd = indexed.originalPriceUsd;
+  }
+
   const rawImage = typeof obj.image === 'string' ? obj.image.trim().slice(0, 500) : '';
-  const image =
-    rawImage.startsWith('/src/assets/') || rawImage.startsWith('/assets/')
-      ? rawImage
-      : sanitizeImageUrl(rawImage);
-  const source = obj.source === 'shein-link' ? 'shein-link' : 'store';
+  const image = sanitizeImageUrl(rawImage);
 
   return {
+    goodsId,
     sku,
     name,
     colorName,
@@ -758,14 +856,68 @@ function sanitizeSharedCartItem(raw: unknown): SharedFenderCartItem | null {
     originalPriceUsd:
       originalPriceUsd !== null ? Math.round(originalPriceUsd * 100) / 100 : null,
     image,
-    source,
+    source: 'store',
   };
 }
 
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // Baseline Security Headers (iframe-safe for AI Studio preview, popup-safe for Google Auth)
+  app.use((_req: Request, res: Response, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
+
+  // Block direct HTTP access to server code, database rules, blueprints, docs, and env/config files
+  app.use((req: Request, res: Response, next) => {
+    let decodedPath = req.path || '/';
+    try {
+      decodedPath = decodeURIComponent(decodedPath);
+    } catch {
+      res.status(400).end();
+      return;
+    }
+    const lower = decodedPath.toLowerCase();
+    if (
+      lower.includes('..') ||
+      lower.startsWith('/server') ||
+      lower.startsWith('/data/') ||
+      lower.startsWith('/skills/') ||
+      lower.startsWith('/.') ||
+      /\.(ts|rules|md|mjs|lock|log|env|bak|sql)$/i.test(lower) ||
+      /^\/(package(-lock)?\.json|tsconfig\.json|firebase-blueprint\.json|metadata\.json|walkthrough\.md)$/i.test(
+        lower
+      )
+    ) {
+      res.status(404).send('Not Found');
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '64kb' }));
+
+  const generalApiLimiter = createRateLimiter('api', 120, 60_000);
+  const sensitiveApiLimiter = createRateLimiter('sensitive', 25, 60_000);
+
+  app.use('/api', generalApiLimiter, (req: Request, res: Response, next) => {
+    if (
+      req.method !== 'GET' &&
+      req.method !== 'HEAD' &&
+      req.method !== 'OPTIONS' &&
+      !isAllowedBrowserOrigin(req)
+    ) {
+      res.status(403).json({ error: 'مصدر الطلب غير مصرح به.' });
+      return;
+    }
+    next();
+  });
 
   const handleChannels = async (_req: Request, res: Response) => {
     const mapDept = (c: (typeof CORE_SHEIN_CHANNELS)[number]) => ({
@@ -853,14 +1005,29 @@ async function startServer() {
     }
   };
 
-  app.get('/api/r2/status', (_req: Request, res: Response) => {
+  app.get('/api/r2/status', sensitiveApiLimiter, async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
+      return;
+    }
+    if (!caller.isAdmin) {
+      res.status(403).json({ error: 'هذا الإجراء مخصص لحساب الإدارة فقط.' });
+      return;
+    }
     res.json({
       configured: Boolean(getR2AdminToken()),
       workerUrl: R2_WORKER_URL,
     });
   });
 
-  app.post('/api/r2/upload', (req: Request, res: Response) => {
+  app.post('/api/r2/upload', sensitiveApiLimiter, async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب موثق لرفع الصورة.' });
+      return;
+    }
+
     r2UploadMiddleware.single('file')(req, res, async (uploadErr: unknown) => {
       if (uploadErr) {
         const msg = uploadErr instanceof Error ? uploadErr.message : '';
@@ -868,13 +1035,7 @@ async function startServer() {
           res.status(400).json({ error: 'يرجى رفع صورة بصيغة JPG أو PNG أو WebP فقط.' });
           return;
         }
-        res.status(400).json({ error: 'حجم الصورة يتجاوز الحد المسموح به (6 ميجابايت).' });
-        return;
-      }
-
-      const caller = await requireVerifiedFirebaseUser(req);
-      if (!caller) {
-        res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب موثق لرفع الصورة.' });
+        res.status(400).json({ error: 'حجم الصورة يتجاوز الحد المسموح به (5 ميجابايت).' });
         return;
       }
 
@@ -891,6 +1052,14 @@ async function startServer() {
         return;
       }
 
+      const detected = detectImageSignature(file.buffer);
+      if (!detected) {
+        res.status(400).json({
+          error: 'محتوى الملف لا يطابق صورة حقيقية بصيغة JPG أو PNG أو WebP.',
+        });
+        return;
+      }
+
       const r2Token = getR2AdminToken();
       if (!r2Token) {
         res.status(503).json({
@@ -900,16 +1069,12 @@ async function startServer() {
       }
 
       try {
-        const ext = file.mimetype === 'image/webp'
-          ? 'webp'
-          : file.mimetype === 'image/png'
-            ? 'png'
-            : 'jpg';
         const safePrefix = purpose === 'product' ? 'product' : 'receipt';
-        const safeFilename = `${safePrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const randTag = crypto.randomBytes(4).toString('hex');
+        const safeFilename = `${safePrefix}-${Date.now()}-${randTag}.${detected.ext}`;
 
         const form = new FormData();
-        const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimetype });
+        const blob = new Blob([new Uint8Array(file.buffer)], { type: detected.mime });
         form.append('file', blob, safeFilename);
 
         const controller = new AbortController();
@@ -951,7 +1116,7 @@ async function startServer() {
           url: typeof parsed.url === 'string' ? parsed.url : undefined,
         });
 
-        if (!normalized.url) {
+        if (!normalized.url || !normalized.url.startsWith(`${R2_WORKER_URL}/image/`)) {
           res.status(502).json({ error: 'استجابة خادم الصور R2 لا تحتوي على رابط صالح.' });
           return;
         }
@@ -968,7 +1133,7 @@ async function startServer() {
     });
   });
 
-  app.delete('/api/r2/delete', async (req: Request, res: Response) => {
+  app.delete('/api/r2/delete', sensitiveApiLimiter, async (req: Request, res: Response) => {
     const caller = await requireVerifiedFirebaseUser(req);
     if (!caller) {
       res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
@@ -1024,15 +1189,48 @@ async function startServer() {
   });
 
   app.get('/api/fender/channels', handleChannels);
-  app.get('/api/shein/channels', handleChannels);
   app.get('/api/fender/catalog', handleCatalog);
-  app.get('/api/shein/catalog', handleCatalog);
   app.get('/api/fender/product/:goodsId', handleProductDetail);
-  app.get('/api/shein/product/:goodsId', handleProductDetail);
   app.get('/api/fender/search', handleSearch);
-  app.get('/api/shein/search', handleSearch);
 
-  app.post('/api/admin/shein-cart-link', async (req: Request, res: Response) => {
+  app.post('/api/fender/verify-prices', sensitiveApiLimiter, async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول للتحقق من الأسعار.' });
+      return;
+    }
+    const rawIds = Array.isArray(req.body?.goodsIds) ? req.body.goodsIds : [];
+    const ids = Array.from(
+      new Set(
+        rawIds
+          .map((x: unknown) => String(x || '').trim())
+          .filter((id: string) => /^\d{4,20}$/.test(id))
+      )
+    ).slice(0, 40) as string[];
+
+    const prices: Record<string, { priceUsd: number; originalPriceUsd: number | null; inStock: boolean }> = {};
+    for (const gid of ids) {
+      let info = getIndexedCatalogItemPrice(gid);
+      if (!info) {
+        try {
+          const detail = await fetchSheinProductDetail(gid);
+          if (detail && detail.priceUsd > 0) {
+            info = {
+              priceUsd: detail.priceUsd,
+              originalPriceUsd: detail.originalPriceUsd,
+              inStock: detail.inStock !== false,
+            };
+          }
+        } catch {
+          // fall back silently when live supplier unreachable
+        }
+      }
+      if (info) prices[gid] = info;
+    }
+    res.json({ prices });
+  });
+
+  app.post('/api/admin/shein-cart-link', sensitiveApiLimiter, async (req: Request, res: Response) => {
     const caller = await requireVerifiedFirebaseUser(req);
     if (!caller) {
       res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
@@ -1044,8 +1242,8 @@ async function startServer() {
     }
 
     const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
-    if (rawItems.length === 0) {
-      res.status(400).json({ error: 'لا توجد منتجات في هذا الطلب.' });
+    if (rawItems.length === 0 || rawItems.length > 60) {
+      res.status(400).json({ error: 'عدد المنتجات في هذا الطلب غير صالح.' });
       return;
     }
 
@@ -1066,12 +1264,12 @@ async function startServer() {
     }
   });
 
-  app.post('/api/fender-cart/share', (req: Request, res: Response) => {
+  app.post('/api/fender-cart/share', sensitiveApiLimiter, (req: Request, res: Response) => {
     const rawItems: unknown[] = Array.isArray(req.body?.items)
       ? req.body.items
       : [];
     const items: SharedFenderCartItem[] = rawItems
-      .slice(0, 80)
+      .slice(0, 40)
       .map((entry) => sanitizeSharedCartItem(entry))
       .filter((item): item is SharedFenderCartItem => item !== null);
 
@@ -1084,17 +1282,7 @@ async function startServer() {
       typeof req.body?.promoCode === 'string' && req.body.promoCode.trim()
         ? req.body.promoCode.trim().toUpperCase().slice(0, 24)
         : null;
-    const promoDiscountPercent = Math.max(
-      0,
-      Math.min(50, Math.round(Number(req.body?.promoDiscountPercent) || 0))
-    );
-    const importedSheinUrlRaw =
-      typeof req.body?.importedSheinUrl === 'string'
-        ? req.body.importedSheinUrl.trim()
-        : '';
-    const validatedShein = importedSheinUrlRaw
-      ? extractSheinUrl(importedSheinUrlRaw)
-      : null;
+    const promoDiscountPercent = 0;
 
     const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
     const originalUsd = items.reduce(
@@ -1105,8 +1293,7 @@ async function startServer() {
       (sum, item) => sum + item.priceUsd * item.quantity,
       0
     );
-    const afterPromoUsd =
-      Math.round(saleUsd * (1 - promoDiscountPercent / 100) * 100) / 100;
+    const afterPromoUsd = Math.round(saleUsd * 100) / 100;
     const subtotalOriginalIqd = Math.round(originalUsd * IQD_EXCHANGE_RATE);
     const totalAfterDiscountIqd = Math.round(afterPromoUsd * IQD_EXCHANGE_RATE);
     const totalSavingsIqd = Math.max(0, subtotalOriginalIqd - totalAfterDiscountIqd);
@@ -1125,7 +1312,6 @@ async function startServer() {
       shareId,
       createdAt: new Date().toISOString(),
       items,
-      importedSheinUrl: validatedShein ? validatedShein.toString() : null,
       promoCode,
       promoDiscountPercent,
       totalCount,
@@ -1162,13 +1348,23 @@ async function startServer() {
     res.redirect(302, `/?cart=${encodeURIComponent(shareId)}`);
   });
 
-  app.post('/api/shein-cart', async (req: Request, res: Response) => {
+  app.post('/api/shein-cart', sensitiveApiLimiter, async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
+      return;
+    }
+    if (!caller.isAdmin) {
+      res.status(403).json({ error: 'هذه الميزة مخصصة لحساب الإدارة فقط.' });
+      return;
+    }
+
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url : '';
     const validatedUrl = extractSheinUrl(rawUrl);
 
     if (!validatedUrl) {
       res.status(400).json({
-        error: 'يرجى إدخال رابط سلة شي إن صحيح (مثل رابط onelink.shein.com أو m.shein.com).',
+        error: 'يرجى إدخال رابط سلة صحيح.',
       });
       return;
     }
@@ -1189,8 +1385,7 @@ async function startServer() {
       const code = err instanceof Error ? err.message : 'UNKNOWN';
       if (code === 'GROUP_ID_NOT_FOUND') {
         res.status(400).json({
-          error:
-            'لم نتمكن من قراءة السلة من هذا الرابط. تأكد من نسخ رابط "مشاركة السلة" وليس رابط منتج واحد.',
+          error: 'لم نتمكن من قراءة السلة من هذا الرابط.',
         });
         return;
       }
@@ -1201,146 +1396,9 @@ async function startServer() {
         return;
       }
       res.status(502).json({
-        error: 'تعذر الاتصال بخوادم شي إن حالياً. يرجى المحاولة مرة أخرى بعد لحظات.',
+        error: 'تعذر الاتصال بخادم المورد حالياً. يرجى المحاولة مرة أخرى بعد لحظات.',
       });
     }
-  });
-
-  app.get('/p/:goodsId', (req: Request, res: Response) => {
-    const rawGoodsId = String(req.params.goodsId || '').trim();
-    if (!/^\d{1,20}$/.test(rawGoodsId)) {
-      res.redirect(302, '/');
-      return;
-    }
-
-    const encodedData = encodeURIComponent(
-      JSON.stringify({ goods_id: rawGoodsId })
-    );
-    const appDeepLink = `sheinlink://applink/goods/${rawGoodsId}?data=${encodedData}`;
-    const webFallbackUrl = `https://m.shein.com/ar/product-p-${rawGoodsId}.html?countryCode=AE`;
-    const androidIntentLink = `intent://applink/goods/${rawGoodsId}?data=${encodedData}#Intent;scheme=sheinlink;package=com.zzkko;S.browser_fallback_url=${encodeURIComponent(webFallbackUrl)};end`;
-
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.send(`<!doctype html>
-<html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>فتح المنتج في تطبيق شي إن | فندر</title>
-    <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: #F6F6F3;
-        color: #0D0D0D;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .card {
-        width: 100%;
-        max-width: 380px;
-        background: #FFFFFF;
-        border: 1px solid #E5E5E0;
-        border-radius: 20px;
-        padding: 24px 20px;
-        text-align: center;
-      }
-      .badge {
-        width: 44px;
-        height: 44px;
-        margin: 0 auto 14px;
-        border-radius: 12px;
-        background: #FACC15;
-        color: #0D0D0D;
-        font-weight: 800;
-        font-size: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      h1 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-      p { font-size: 13px; color: #5E5E5A; line-height: 1.6; margin-bottom: 20px; }
-      .btn-primary {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 48px;
-        background: #FACC15;
-        color: #0D0D0D;
-        font-weight: 700;
-        font-size: 14px;
-        border-radius: 12px;
-        text-decoration: none;
-        margin-bottom: 10px;
-      }
-      .btn-secondary {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 44px;
-        background: #0D0D0D;
-        color: #FFFFFF;
-        font-weight: 600;
-        font-size: 13px;
-        border-radius: 12px;
-        text-decoration: none;
-      }
-    </style>
-  </head>
-  <body>
-    <main class="card">
-      <div class="badge">ف</div>
-      <h1>جاري فتح المنتج في تطبيق شي إن...</h1>
-      <p>إذا لم يفتح تطبيق شي إن تلقائياً، اضغط على الزر أدناه لفتح المنتج مباشرةً في التطبيق.</p>
-      <a id="open-app" class="btn-primary" href="${appDeepLink}">فتح في تطبيق شي إن</a>
-      <a class="btn-secondary" href="${webFallbackUrl}">فتح عبر المتصفح</a>
-    </main>
-    <script>
-      (function () {
-        var ua = navigator.userAgent || '';
-        var isAndroid = /Android/i.test(ua);
-        var isIOS = /iPhone|iPad|iPod/i.test(ua);
-        var appDeepLink = ${JSON.stringify(appDeepLink)};
-        var androidIntentLink = ${JSON.stringify(androidIntentLink)};
-        var webFallbackUrl = ${JSON.stringify(webFallbackUrl)};
-
-        var appBtn = document.getElementById('open-app');
-        if (isAndroid && appBtn) {
-          appBtn.setAttribute('href', androidIntentLink);
-        }
-
-        if (!isIOS && !isAndroid) {
-          window.location.replace(webFallbackUrl);
-          return;
-        }
-
-        var appOpened = false;
-        function markOpened() { appOpened = true; }
-        document.addEventListener('visibilitychange', function () {
-          if (document.hidden) markOpened();
-        });
-        window.addEventListener('pagehide', markOpened);
-        window.addEventListener('blur', markOpened);
-
-        window.location.href = isAndroid ? androidIntentLink : appDeepLink;
-
-        if (isIOS) {
-          setTimeout(function () {
-            if (!appOpened && !document.hidden) {
-              window.location.href = webFallbackUrl;
-            }
-          }, 3500);
-        }
-      })();
-    </script>
-  </body>
-</html>`);
   });
 
   app.get('/firebase-applet-config.json', (_req: Request, res: Response) => {

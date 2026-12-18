@@ -343,7 +343,6 @@ export interface LiveSheinCatalogItem {
   discountPercent: number;
   rating: number;
   reviewCount: number;
-  productUrl: string;
   channelHint?: string;
   inStock?: boolean;
 }
@@ -381,7 +380,6 @@ export interface LiveSheinProductDetail {
   colors: LiveSheinColorVariant[];
   sizes: LiveSheinSizeOption[];
   attributes: { name: string; value: string }[];
-  productUrl: string;
   inStock: boolean;
 }
 
@@ -523,6 +521,30 @@ function indexProducts(items: LiveSheinCatalogItem[]): void {
     }
     liveProductIndex.set(item.goodsId, item);
   }
+}
+
+export function getIndexedCatalogItemPrice(
+  goodsId: string
+): { priceUsd: number; originalPriceUsd: number | null; inStock: boolean } | null {
+  const cleanId = String(goodsId || '').trim();
+  if (!/^\d{4,20}$/.test(cleanId)) return null;
+  const cachedDetail = detailCache.get(cleanId);
+  if (cachedDetail && cachedDetail.value && cachedDetail.value.priceUsd > 0) {
+    return {
+      priceUsd: cachedDetail.value.priceUsd,
+      originalPriceUsd: cachedDetail.value.originalPriceUsd,
+      inStock: cachedDetail.value.inStock !== false,
+    };
+  }
+  const indexed = liveProductIndex.get(cleanId);
+  if (indexed && indexed.priceUsd > 0) {
+    return {
+      priceUsd: indexed.priceUsd,
+      originalPriceUsd: indexed.originalPriceUsd,
+      inStock: getSyncedStockStatus(cleanId),
+    };
+  }
+  return null;
 }
 
 function getCachedRealPrice(goodsId: string): RealPriceRecord | null {
@@ -1119,7 +1141,6 @@ async function normalizeRawCatalogItemsWithRealPrices(
       discountPercent,
       rating: p.rating,
       reviewCount: p.reviewCount,
-      productUrl: `https://m.shein.com/ar/product-p-${p.goodsId}.html?countryCode=AE`,
       channelHint,
       inStock: getSyncedStockStatus(p.goodsId),
     });
@@ -1888,7 +1909,6 @@ export async function fetchSheinProductDetail(
     colors,
     sizes,
     attributes,
-    productUrl: `https://m.shein.com/ar/product-p-${cleanId}.html?countryCode=AE`,
     inStock: productInStock,
   };
 
@@ -1934,7 +1954,6 @@ export async function searchSheinLive(
           discountPercent: detail.discountPercent,
           rating: detail.rating,
           reviewCount: detail.reviewCount,
-          productUrl: detail.productUrl,
         };
         indexProducts([directItem]);
         return { items: [directItem], suggestions: [] };

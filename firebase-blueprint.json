@@ -53,7 +53,7 @@
     },
     "ReferralCode": {
       "title": "ReferralCode",
-      "description": "Unique 5% friend referral code issued per registered user; grants 5% friend discount and 5% non-withdrawable store wallet reward to owner",
+      "description": "Unique friend referral code issued per registered user; grants 5% friend discount and 3% owner reward after shipment without exposing private owner PII or earnings",
       "type": "object",
       "properties": {
         "code": {
@@ -94,7 +94,37 @@
           "format": "date-time"
         }
       },
-      "required": ["code", "ownerId", "ownerName", "percent", "active", "totalUses", "totalEarnedIqd", "createdAt", "updatedAt"]
+      "required": ["code", "ownerId", "percent", "active", "createdAt", "updatedAt"]
+    },
+    "ReferralStats": {
+      "title": "ReferralStats",
+      "description": "Private referral usage counter and cumulative wallet reward earned by the owner",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^FN[A-Z0-9_\\-]+$"
+        },
+        "totalUses": {
+          "type": "integer"
+        },
+        "totalEarnedIqd": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "code", "totalUses", "totalEarnedIqd", "updatedAt"]
     },
     "UserDeliveryProfile": {
       "title": "UserDeliveryProfile",
@@ -503,6 +533,21 @@
         }
       },
       "required": ["instagramHandle", "depositPercent", "asiacellMaxIqd", "updatedAt"]
+    },
+    "WalletLog": {
+      "title": "WalletLog",
+      "description": "Immutable admin-issued wallet credit, compensation, or 3% referral reward entry",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amountIqd": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "kind": { "type": "string", "enum": ["referral_reward", "compensation", "admin_topup"] },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "ownerId", "amountIqd", "reason", "kind", "createdAt"]
     }
   },
   "firestore": {
@@ -512,11 +557,15 @@
     },
     "/users/{userId}/private/{docId}": {
       "schema": { "$ref": "#/entities/UserDeliveryProfile" },
-      "description": "Isolated PII and Iraqi delivery address document (docId: delivery)"
+      "description": "Isolated PII, Iraqi delivery address (docId: delivery), and private ReferralStats (docId: referralStats)"
+    },
+    "/users/{userId}/walletLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WalletLog" },
+      "description": "Admin-issued wallet credits, damaged/lost shipping compensations, and 3% referral rewards"
     },
     "/referrals/{code}": {
       "schema": { "$ref": "#/entities/ReferralCode" },
-      "description": "Friend referral codes (5% friend discount + 5% non-withdrawable store credit for owner)"
+      "description": "Friend referral codes (5% friend discount, 3% referrer reward upon order shipment; verified-user lookup without exposing owner PII or earnings)"
     },
     "/carts/{userId}": {
       "schema": { "$ref": "#/entities/UserCart" },

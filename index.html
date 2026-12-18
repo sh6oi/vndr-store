@@ -66,6 +66,22 @@
         display: flex;
         flex-direction: column;
         overflow-x: clip;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      img {
+        -webkit-user-drag: none;
+        user-drag: none;
+      }
+
+      input,
+      textarea,
+      select,
+      pre,
+      [contenteditable="true"] {
+        -webkit-user-select: text;
+        user-select: text;
       }
 
       ::selection {
@@ -1569,6 +1585,115 @@
         cursor: default;
       }
 
+      /* Store Policies Section */
+      .policies-section {
+        margin-top: 32px;
+        margin-bottom: 34px;
+      }
+
+      .policies-shell {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 20px;
+      }
+
+      @media (min-width: 768px) {
+        .policies-shell {
+          padding: 24px;
+        }
+      }
+
+      .policies-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #efefe9;
+      }
+
+      .policies-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      @media (min-width: 768px) {
+        .policies-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+      }
+
+      .policy-card {
+        background: #fafaf6;
+        border: 1px solid #e6e6de;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .policy-card:hover {
+        border-color: var(--ink);
+        background: #ffffff;
+      }
+
+      .policy-card.is-highlight {
+        background: #fefce8;
+        border-color: #fde047;
+      }
+
+      .policy-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .policy-icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--gold);
+        flex-shrink: 0;
+      }
+
+      .policy-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #ffffff;
+        border: 1px solid #e2e2da;
+        color: var(--ink);
+      }
+
+      .policy-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--ink);
+      }
+
+      .policy-text {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.75;
+        color: #464640;
+      }
+
       /* Footer */
       .site-footer {
         background: #ffffff;
@@ -1751,6 +1876,201 @@
       .modal-scroll {
         flex: 1;
         overflow-y: auto;
+      }
+
+      /* Welcome & Rotating Entry Offers Popup */
+      .modal-card.welcome {
+        max-width: 780px;
+        background: #ffffff;
+        position: relative;
+      }
+
+      .welcome-split {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+
+      @media (min-width: 720px) {
+        .welcome-split {
+          grid-template-columns: 5fr 6fr;
+        }
+      }
+
+      .welcome-visual {
+        position: relative;
+        min-height: 210px;
+        background: #141412;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+
+      @media (min-width: 720px) {
+        .welcome-visual {
+          min-height: 410px;
+        }
+      }
+
+      .welcome-visual-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .welcome-mosaic {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 3px;
+        background: #1f1f1c;
+      }
+
+      .welcome-mosaic-cell {
+        position: relative;
+        overflow: hidden;
+        background: #232320;
+      }
+
+      .welcome-mosaic-cell img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .welcome-visual-scrim {
+        position: relative;
+        z-index: 2;
+        padding: 20px 18px 16px;
+        background: linear-gradient(180deg, rgba(13, 13, 13, 0) 0%, rgba(13, 13, 13, 0.72) 48%, rgba(13, 13, 13, 0.94) 100%);
+        color: #ffffff;
+      }
+
+      .welcome-visual-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        color: #facc15;
+        margin-bottom: 4px;
+      }
+
+      .welcome-visual-caption {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: #f7f7f4;
+      }
+
+      .welcome-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+        background: #ffffff;
+      }
+
+      @media (min-width: 720px) {
+        .welcome-body {
+          padding: 26px 28px;
+        }
+      }
+
+      .welcome-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .welcome-kicker {
+        font-size: 12px;
+        font-weight: 700;
+        color: #854d0e;
+      }
+
+      .welcome-title {
+        margin: 8px 0 0;
+        font-size: clamp(19px, 2.3vw, 23px);
+        font-weight: 800;
+        line-height: 1.38;
+        color: #0d0d0d;
+        text-wrap: balance;
+      }
+
+      .welcome-sub {
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 1.72;
+        color: #4a4a44;
+      }
+
+      .welcome-perks-card {
+        background: #fafaf6;
+        border: 1px solid #e6e6de;
+        border-radius: 12px;
+        padding: 13px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .welcome-perk-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #1c1c1a;
+      }
+
+      .welcome-perk-icon {
+        color: #166534;
+        display: inline-flex;
+        margin-top: 2px;
+        flex-shrink: 0;
+      }
+
+      .welcome-code-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #fefce8;
+        border: 1px solid #fde047;
+        border-radius: 12px;
+        padding: 11px 14px;
+      }
+
+      .welcome-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      @media (min-width: 520px) {
+        .welcome-actions {
+          flex-direction: row;
+          align-items: center;
+        }
+      }
+
+      .welcome-footer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #efefe9;
+        font-size: 11.5px;
+        color: #66665f;
       }
 
       .detail-grid {
@@ -2953,6 +3273,14 @@
               </button>
               <button
                 type="button"
+                id="hub-policies-btn"
+                class="action-outline-btn"
+              >
+                <span id="hub-policies-icon"></span>
+                <span>سياسات الموقع</span>
+              </button>
+              <button
+                type="button"
                 id="hub-admin-btn"
                 class="action-admin-btn hidden"
               >
@@ -3030,6 +3358,69 @@
           <div id="infinite-scroll-sentinel" style="width: 100%; height: 8px;" aria-hidden="true"></div>
         </div>
       </section>
+
+      <!-- Store Policies Section -->
+      <section
+        id="store-policies-section"
+        aria-label="سياسات متجر فندر"
+        class="container policies-section"
+      >
+        <div class="policies-shell">
+          <div class="policies-head">
+            <div>
+              <h2 style="margin: 0; font-size: 18px; font-weight: 800; color: #0d0d0d;">
+                سياسات الموقع وضمان حق الزبون
+              </h2>
+              <p style="margin: 4px 0 0; font-size: 12.5px; color: #5e5e58;">
+                التزامات متجر فندر الواضحة للشحن والتعويض والإرجاع في جميع محافظات العراق
+              </p>
+            </div>
+            <button type="button" id="section-policies-btn" class="action-outline-btn" style="height: 36px; font-size: 12px;">
+              عرض تفاصيل السياسات
+            </button>
+          </div>
+          <div class="policies-grid">
+            <article class="policy-card is-highlight">
+              <div class="policy-card-top">
+                <span class="policy-icon-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                </span>
+                <span class="policy-badge">تعويض مباشر &lt; 48 ساعة</span>
+              </div>
+              <h3 class="policy-title">1. سياسة الشحن</h3>
+              <p class="policy-text">
+                في حال تلف أو ضياع أي منتج أثناء الشحن، فسيتم تعويضك بشكل مباشر خلال أقل من 48 ساعة، ويضاف سعر المنتج الذي تلف أو الذي ضاع إلى محفظتك داخل الموقع.
+              </p>
+            </article>
+
+            <article class="policy-card">
+              <div class="policy-card-top">
+                <span class="policy-icon-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <span class="policy-badge">مطابقة الطلب</span>
+              </div>
+              <h3 class="policy-title">2. عند مطابقة القياس واللون</h3>
+              <p class="policy-text">
+                في حال وصول الطلب وكان القياسات والألوان نفس ما طلبتها أنت، فلا يمكن إعادة أو إرجاع هذا الطلب.
+              </p>
+            </article>
+
+            <article class="policy-card">
+              <div class="policy-card-top">
+                <span class="policy-icon-box" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                </span>
+                <span class="policy-badge">ضمان الإرجاع</span>
+              </div>
+              <h3 class="policy-title">3. الإرجاع عند عدم التطابق</h3>
+              <p class="policy-text">
+                يمكنك إرجاع قطعة أو طلب في حال لم يتطابق مع الطلب الذي قمت بتسليمه أو بتثبيته.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Footer -->
@@ -3051,6 +3442,9 @@
           </button>
           <button type="button" id="footer-support-btn" class="footer-link-btn">
             الدعم والمساعدة
+          </button>
+          <button type="button" id="footer-policies-btn" class="footer-link-btn">
+            سياسات الموقع
           </button>
           <a
             href="https://www.instagram.com/vndr1q/"
@@ -3123,6 +3517,29 @@
       <div id="support-modal-content" class="modal-card narrow"></div>
     </div>
 
+    <!-- Store Policies Modal -->
+    <div
+      id="policies-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="سياسات متجر فندر"
+      class="modal-backdrop hidden animate-fender-fade"
+    >
+      <div id="policies-modal-content" class="modal-card narrow"></div>
+    </div>
+
+    <!-- Welcome & Rotating Entry Offers Modal -->
+    <div
+      id="welcome-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="عروض الترحيب في متجر فندر"
+      class="modal-backdrop hidden animate-fender-fade"
+      style="z-index: 48;"
+    >
+      <div id="welcome-modal-content" class="modal-card welcome"></div>
+    </div>
+
     <!-- Admin Dashboard Modal -->
     <div
       id="admin-modal"
@@ -3187,10 +3604,52 @@
       (function () {
         'use strict';
 
+        // Domain-lock anti-cloning safeguard
+        (function () {
+          try {
+            var proto = String(window.location.protocol || '').toLowerCase();
+            var host = String(window.location.hostname || '').toLowerCase();
+            var isLocal = !host || host === 'localhost' || host === '127.0.0.1';
+            var isAuthorizedHost =
+              isLocal ||
+              proto === 'file:' ||
+              /\.run\.app$/i.test(host) ||
+              /\.github\.io$/i.test(host) ||
+              /\.web\.app$/i.test(host) ||
+              /\.firebaseapp\.com$/i.test(host) ||
+              /(^|\.)fender\.iq$/i.test(host) ||
+              /(^|\.)vndr\.iq$/i.test(host);
+            if (!isAuthorizedHost) {
+              document.documentElement.innerHTML =
+                '<head><meta charset="UTF-8"><title>متجر فندر — وصول غير مصرح به</title></head>' +
+                '<body dir="rtl" style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0d0d;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;">' +
+                '<div style="max-width:440px;background:#181816;border:1px solid #2c2c28;border-radius:16px;padding:28px;">' +
+                '<div style="width:52px;height:52px;margin:0 auto 14px;border-radius:12px;background:#facc15;color:#0d0d0d;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center;">ف</div>' +
+                '<h1 style="margin:0 0 8px;font-size:20px;">نسخة غير مصرح بها</h1>' +
+                '<p style="margin:0;font-size:13.5px;color:#b8b8b0;line-height:1.7;">هذا الموقع محمي لحساب متجر فندر الرسمي ولا يُسمح بتشغيله أو نسخه على نطاقات خارجية غير مصرح بها.</p>' +
+                '</div></body>';
+              throw new Error('UNAUTHORIZED_DOMAIN');
+            }
+          } catch (domainErr) {
+            if (domainErr && domainErr.message === 'UNAUTHORIZED_DOMAIN') throw domainErr;
+          }
+        })();
+
+        function deepFreeze(obj) {
+          if (!obj || typeof obj !== 'object') return obj;
+          Object.keys(obj).forEach(function (k) {
+            if (obj[k] && typeof obj[k] === 'object' && !Object.isFrozen(obj[k])) {
+              deepFreeze(obj[k]);
+            }
+          });
+          return Object.freeze(obj);
+        }
+
         var IQD_EXCHANGE_RATE = 1520;
         var PRICE_INCREASE_MULTIPLIER = 1.15;
         var FIRST_ORDER_DISCOUNT_PERCENT = 10;
         var REFERRAL_PERCENT = 5;
+        var REFERRAL_REWARD_PERCENT = 3;
         var CART_STORAGE_KEY = 'fender_store_cart_v3';
         var ADMIN_EMAIL = 'goosiq10@gmail.com';
         var DEFAULT_SUPPORT_WHATSAPP = '07732773761';
@@ -3396,6 +3855,151 @@
           maximumFractionDigits: 0,
         });
 
+        deepFreeze(DEPARTMENT_SUBCATEGORIES);
+        deepFreeze(IRAQI_GOVERNORATES);
+        deepFreeze(PAYMENT_METHODS);
+        deepFreeze(FALLBACK_FIREBASE_CONFIG);
+
+        var AUTHORITATIVE_PRICE_MAP = Object.create(null);
+
+        function registerCatalogItems(items) {
+          if (!Array.isArray(items)) return;
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (!it) continue;
+            var gid = String(it.goodsId || it.productId || '').trim();
+            var sku = String(it.sku || '').trim();
+            var priceUsd = Number(it.priceUsd) || 0;
+            var origUsd =
+              it.originalPriceUsd != null && Number(it.originalPriceUsd) > 0
+                ? Number(it.originalPriceUsd)
+                : null;
+            var rec = {
+              goodsId: gid,
+              sku: sku,
+              priceUsd: priceUsd,
+              originalPriceUsd: origUsd,
+              priceIqdDirect:
+                it.priceIqdDirect != null && Number(it.priceIqdDirect) > 0
+                  ? Math.round(Number(it.priceIqdDirect))
+                  : null,
+              originalPriceIqdDirect:
+                it.originalPriceIqdDirect != null && Number(it.originalPriceIqdDirect) > 0
+                  ? Math.round(Number(it.originalPriceIqdDirect))
+                  : null,
+              isCustom: Boolean(it.isCustom),
+              inStock: it.inStock !== false,
+            };
+            if (gid) AUTHORITATIVE_PRICE_MAP['gid:' + gid] = rec;
+            if (sku) AUTHORITATIVE_PRICE_MAP['sku:' + sku] = rec;
+          }
+        }
+
+        if (EMBEDDED_CATALOG && Array.isArray(EMBEDDED_CATALOG.items)) {
+          registerCatalogItems(EMBEDDED_CATALOG.items);
+        }
+
+        function lookupAuthoritativePrice(it) {
+          if (!it) return null;
+          var gid = String(it.goodsId || it.productId || '').trim();
+          var sku = String(it.sku || '').trim();
+          if (gid && AUTHORITATIVE_PRICE_MAP['gid:' + gid]) {
+            return AUTHORITATIVE_PRICE_MAP['gid:' + gid];
+          }
+          if (sku && AUTHORITATIVE_PRICE_MAP['sku:' + sku]) {
+            return AUTHORITATIVE_PRICE_MAP['sku:' + sku];
+          }
+          return null;
+        }
+
+        function reanchorCartItem(it) {
+          if (!it || typeof it !== 'object') return it;
+          var auth = lookupAuthoritativePrice(it);
+          var copy = Object.assign({}, it, {
+            name: brandClean(it.name || 'منتج فندر'),
+            subBrand: brandClean(it.subBrand || 'FENDER'),
+            quantity: Math.max(1, Math.min(99, Math.round(Number(it.quantity) || 1))),
+          });
+          if (auth) {
+            copy.priceUsd = Math.max(0.1, Number(auth.priceUsd) || Number(copy.priceUsd) || 0.1);
+            copy.originalPriceUsd = auth.originalPriceUsd;
+            if (auth.priceIqdDirect != null && auth.priceIqdDirect > 0) {
+              copy.priceIqdDirect = auth.priceIqdDirect;
+            } else {
+              delete copy.priceIqdDirect;
+            }
+            if (auth.originalPriceIqdDirect != null && auth.originalPriceIqdDirect > 0) {
+              copy.originalPriceIqdDirect = auth.originalPriceIqdDirect;
+            } else {
+              delete copy.originalPriceIqdDirect;
+            }
+          } else {
+            copy.priceUsd = Math.max(0.1, Math.min(50000, Number(copy.priceUsd) || 0.1));
+            if (copy.originalPriceUsd != null) {
+              copy.originalPriceUsd = Math.max(
+                copy.priceUsd,
+                Math.min(50000, Number(copy.originalPriceUsd) || copy.priceUsd)
+              );
+            }
+            if (copy.priceIqdDirect != null) {
+              copy.priceIqdDirect = Math.max(250, Math.round(Number(copy.priceIqdDirect) || 250));
+            }
+          }
+          return copy;
+        }
+
+        function computeCartIntegritySig(items) {
+          var s = (Array.isArray(items) ? items : [])
+            .map(function (it) {
+              return [
+                String(it.goodsId || it.productId || ''),
+                String(it.sku || ''),
+                Number(it.priceUsd || 0).toFixed(4),
+                Number(it.priceIqdDirect || 0),
+                Math.max(1, Math.round(Number(it.quantity) || 1)),
+              ].join(':');
+            })
+            .join('|');
+          var h = 2166136261;
+          for (var i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return (h >>> 0).toString(36);
+        }
+
+        function isValidR2ReceiptUrl(url) {
+          return (
+            typeof url === 'string' &&
+            url.length >= 10 &&
+            url.length <= 500 &&
+            /^https:\/\/asiaex-image-api\.goosiq10\.workers\.dev\/image\/[a-zA-Z0-9_.\-/]+$/.test(
+              url.trim()
+            )
+          );
+        }
+
+        function safeSheinHref(url) {
+          if (typeof url !== 'string') return '';
+          var trimmed = url.trim();
+          if (!trimmed) return '';
+          if (/^sheinlink:\/\//i.test(trimmed)) return trimmed;
+          try {
+            var u = new URL(trimmed);
+            if (u.protocol !== 'https:') return '';
+            var h = u.hostname.toLowerCase();
+            if (
+              h === 'shein.com' ||
+              /\.shein\.com$/i.test(h) ||
+              h === 'shein.top' ||
+              /\.shein\.top$/i.test(h)
+            ) {
+              return u.href;
+            }
+          } catch (e) {}
+          return '';
+        }
+
         function applyPriceIncreaseIqd(iqd) {
           return Math.round((Number(iqd) || 0) * PRICE_INCREASE_MULTIPLIER);
         }
@@ -3496,11 +4100,28 @@
           if (typeof url !== 'string') return '';
           var trimmed = url.trim();
           if (!trimmed) return '';
-          if (trimmed.indexOf('//') === 0) trimmed = 'https:' + trimmed;
-          if (/^https?:\/\//i.test(trimmed) || /^\.\//.test(trimmed)) {
+          if (/^(\.\/|\/assets\/)[a-zA-Z0-9_.\-/]+$/.test(trimmed)) {
             return trimmed;
           }
-          return '';
+          if (trimmed.indexOf('//') === 0) trimmed = 'https:' + trimmed;
+          try {
+            var u = new URL(trimmed);
+            if (u.protocol !== 'https:') return '';
+            if (u.username || u.password) return '';
+            var host = u.hostname.toLowerCase();
+            if (
+              !host ||
+              host === 'localhost' ||
+              host === '127.0.0.1' ||
+              host === '[::1]' ||
+              /^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+            ) {
+              return '';
+            }
+            return u.href;
+          } catch (e) {
+            return '';
+          }
         }
 
         function compressImageForR2(file) {
@@ -3669,13 +4290,24 @@
             var raw = window.localStorage.getItem(CART_STORAGE_KEY);
             if (!raw) return [];
             var parsed = JSON.parse(raw);
-            if (!Array.isArray(parsed)) return [];
-            return parsed.map(function (it) {
-              return Object.assign({}, it, {
-                name: brandClean(it.name),
-                subBrand: brandClean(it.subBrand || 'FENDER'),
-              });
-            });
+            var list = null;
+            if (Array.isArray(parsed)) {
+              list = parsed;
+            } else if (
+              parsed &&
+              typeof parsed === 'object' &&
+              parsed.v === 2 &&
+              Array.isArray(parsed.items)
+            ) {
+              if (parsed.sig !== computeCartIntegritySig(parsed.items)) {
+                window.localStorage.removeItem(CART_STORAGE_KEY);
+                return [];
+              }
+              list = parsed.items;
+            } else {
+              return [];
+            }
+            return list.slice(0, 40).map(reanchorCartItem);
           } catch (e) {
             return [];
           }
@@ -3683,7 +4315,13 @@
 
         function saveCartLocal(items) {
           try {
-            window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+            var clean = (Array.isArray(items) ? items : []).slice(0, 40).map(reanchorCartItem);
+            var envelope = {
+              v: 2,
+              sig: computeCartIntegritySig(clean),
+              items: clean,
+            };
+            window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(envelope));
           } catch (e) {}
         }
 
@@ -3820,7 +4458,7 @@
           var isReferralPromo = Boolean(opts.isReferralPromo);
           var referralRewardIqd =
             isReferralPromo && afterDiscountsIqd > 0
-              ? Math.max(0, Math.round(afterDiscountsIqd * (REFERRAL_PERCENT / 100)))
+              ? Math.max(0, Math.round(afterDiscountsIqd * (REFERRAL_REWARD_PERCENT / 100)))
               : 0;
 
           return {
@@ -3998,6 +4636,10 @@
             asiacellMaxIqd: 10000,
           },
           supportModalOpen: false,
+          policiesModalOpen: false,
+          welcomeModalOpen: false,
+          welcomeOfferKey: 'guest_welcome',
+          welcomeShownThisLoad: false,
           // Admin Dashboard state
           adminModalOpen: false,
           adminTab: 'orders',
@@ -4007,6 +4649,14 @@
           adminOrdersFilter: 'all',
           adminUpdatingOrderId: null,
           adminSheinCartMap: {},
+          adminUsers: [],
+          adminUsersLoading: false,
+          adminUsersError: null,
+          adminUsersSearch: '',
+          adminWalletTargetUid: '',
+          adminWalletOrderId: '',
+          adminWalletMsg: null,
+          adminWalletSaving: false,
           adminProducts: [],
           adminProductsLoading: false,
           adminProductsError: null,
@@ -4044,6 +4694,7 @@
           authUser: null,
           userAccountDoc: null,
           myReferralDoc: null,
+          myReferralStatsDoc: null,
           authModalOpen: false,
           authTab: 'address',
           authBusy: false,
@@ -4056,6 +4707,8 @@
           orders: [],
           ordersLoading: false,
           ordersError: null,
+          walletLogs: [],
+          walletLogsLoading: false,
           editingOrderId: null,
           editOrderSaving: false,
           editOrderError: null,
@@ -4082,6 +4735,8 @@
           hubAccountLabel: document.getElementById('hub-account-label'),
           hubSupportBtn: document.getElementById('hub-support-btn'),
           hubSupportIcon: document.getElementById('hub-support-icon'),
+          hubPoliciesBtn: document.getElementById('hub-policies-btn'),
+          hubPoliciesIcon: document.getElementById('hub-policies-icon'),
           hubAdminBtn: document.getElementById('hub-admin-btn'),
           hubAdminIcon: document.getElementById('hub-admin-icon'),
           departmentsStrip: document.getElementById('departments-strip'),
@@ -4102,9 +4757,11 @@
           loadMoreBtn: document.getElementById('load-more-btn'),
           loadMoreMeta: document.getElementById('load-more-meta'),
           infiniteSentinel: document.getElementById('infinite-scroll-sentinel'),
+          sectionPoliciesBtn: document.getElementById('section-policies-btn'),
           footerAccountBtn: document.getElementById('footer-account-btn'),
           footerCartBtn: document.getElementById('footer-cart-btn'),
           footerSupportBtn: document.getElementById('footer-support-btn'),
+          footerPoliciesBtn: document.getElementById('footer-policies-btn'),
           footerIgIcon: document.getElementById('footer-ig-icon'),
           addedToast: document.getElementById('added-toast'),
           toastCheckIcon: document.getElementById('toast-check-icon'),
@@ -4118,6 +4775,10 @@
           authModalContent: document.getElementById('auth-modal-content'),
           supportModal: document.getElementById('support-modal'),
           supportModalContent: document.getElementById('support-modal-content'),
+          policiesModal: document.getElementById('policies-modal'),
+          policiesModalContent: document.getElementById('policies-modal-content'),
+          welcomeModal: document.getElementById('welcome-modal'),
+          welcomeModalContent: document.getElementById('welcome-modal-content'),
           adminModal: document.getElementById('admin-modal'),
           adminModalContent: document.getElementById('admin-modal-content'),
           lightboxModal: document.getElementById('lightbox-modal'),
@@ -4133,6 +4794,7 @@
         els.searchClearBtn.innerHTML = icon('x', 16);
         els.hubAccountIcon.innerHTML = icon('mapPin', 15);
         if (els.hubSupportIcon) els.hubSupportIcon.innerHTML = icon('headphones', 15);
+        if (els.hubPoliciesIcon) els.hubPoliciesIcon.innerHTML = icon('shield', 15);
         if (els.hubAdminIcon) els.hubAdminIcon.innerHTML = icon('settings', 15);
         els.sortIcon.innerHTML = icon('sliders', 14);
         els.footerIgIcon.innerHTML = icon('instagram', 14);
@@ -4360,11 +5022,8 @@
                 var newRefDoc = {
                   code: resolvedCode,
                   ownerId: user.uid,
-                  ownerName: safeDisplayName,
                   percent: REFERRAL_PERCENT,
                   active: true,
-                  totalUses: 0,
-                  totalEarnedIqd: 0,
                   createdAt: serverTimestamp(),
                   updatedAt: serverTimestamp(),
                 };
@@ -4372,6 +5031,12 @@
                 state.myReferralDoc = newRefDoc;
               } else {
                 state.myReferralDoc = refSnap.data();
+              }
+              try {
+                var statsSnap = await getDoc(doc(fbDb, 'users', user.uid, 'private', 'referralStats'));
+                state.myReferralStatsDoc = statsSnap.exists() ? statsSnap.data() : null;
+              } catch (statsErr) {
+                state.myReferralStatsDoc = null;
               }
             }
           } catch (error) {
@@ -4471,6 +5136,11 @@
               if (item && item.image) list.push(item);
             });
             state.customProducts = list;
+            registerCatalogItems(list);
+            if (Array.isArray(state.cartItems) && state.cartItems.length > 0) {
+              state.cartItems = state.cartItems.map(reanchorCartItem);
+              saveCartLocal(state.cartItems);
+            }
             renderCatalog();
           } catch (e) {}
         }
@@ -4482,6 +5152,9 @@
           }
           if (!fbDb) {
             throw new Error('قاعدة البيانات غير متصلة حالياً للتحقق من الكود.');
+          }
+          if (!state.authUser) {
+            throw new Error('يرجى تسجيل الدخول بحساب Google أولاً لتفعيل كود الخصم أو الدعوة.');
           }
 
           var snap = await getDoc(doc(fbDb, 'coupons', code));
@@ -4508,7 +5181,7 @@
               }
               if (state.authUser && rData.ownerId === state.authUser.uid) {
                 throw new Error(
-                  'لا يمكنك استخدام كود الدعوة الخاص بك شخصياً — شاركه مع أصدقائك ليحصلوا على خصم 5% وتربح 5% رصيداً في محفظتك.'
+                  'لا يمكنك استخدام كود الدعوة الخاص بك شخصياً — شاركه مع أصدقائك ليحصلوا على خصم 5% وتربح 3% رصيداً في محفظتك بعد تأكيد العربون وشحن الطلب.'
                 );
               }
               return {
@@ -4517,7 +5190,6 @@
                 label: 'خصم دعوة صديق (5%)',
                 isReferral: true,
                 ownerId: String(rData.ownerId || ''),
-                ownerName: String(rData.ownerName || ''),
               };
             }
           }
@@ -4598,12 +5270,7 @@
               var data = cartSnap.data();
               var cloudItems = Array.isArray(data.items) ? data.items : [];
               if (state.cartItems.length === 0 && cloudItems.length > 0) {
-                state.cartItems = cloudItems.map(function (it) {
-                  return Object.assign({}, it, {
-                    name: brandClean(it.name),
-                    subBrand: brandClean(it.subBrand || 'FENDER'),
-                  });
-                });
+                state.cartItems = cloudItems.slice(0, 40).map(reanchorCartItem);
                 saveCartLocal(state.cartItems);
                 if (data.promoCode && !state.appliedPromo) {
                   try {
@@ -4625,11 +5292,41 @@
             } catch (e) {}
           }
 
-          // 3. Load customer orders
+          // 3. Load customer orders and wallet activity logs
           await loadCustomerOrders();
+          await loadUserWalletLogs(user);
           updateAccountTriggersUI();
           if (state.authModalOpen) renderAuthModal();
           if (state.cartOpen) renderCartDrawer();
+        }
+
+        async function loadUserWalletLogs(user) {
+          var targetUser = user || state.authUser;
+          if (!fbDb || !targetUser || !targetUser.uid) {
+            state.walletLogs = [];
+            return;
+          }
+          state.walletLogsLoading = true;
+          try {
+            var q = query(
+              collection(fbDb, 'users', targetUser.uid, 'walletLogs'),
+              limit(20)
+            );
+            var snap = await getDocs(q);
+            var logs = [];
+            snap.forEach(function (d) {
+              logs.push(d.data());
+            });
+            logs.sort(function (a, b) {
+              return toOrderMillis(b.createdAt) - toOrderMillis(a.createdAt);
+            });
+            state.walletLogs = logs;
+          } catch (e) {
+            state.walletLogs = [];
+          } finally {
+            state.walletLogsLoading = false;
+            if (state.authModalOpen && state.authTab === 'wallet') renderAuthModal();
+          }
         }
 
         async function syncCartToFirestore() {
@@ -4841,6 +5538,62 @@
             return;
           }
 
+          state.placingOrder = true;
+          state.orderActionError = null;
+          renderCartDrawer();
+
+          // Re-anchor prices against authoritative catalog and verify live prices if API is present
+          state.cartItems = state.cartItems.map(reanchorCartItem);
+          if (state.hasLiveApi) {
+            try {
+              var gidList = state.cartItems
+                .filter(function (it) {
+                  return it && /^\d{4,20}$/.test(String(it.goodsId || it.productId || ''));
+                })
+                .map(function (it) {
+                  return String(it.goodsId || it.productId);
+                });
+              if (gidList.length > 0) {
+                var tok = await state.authUser.getIdToken();
+                var vpRes = await fetch('./api/fender/verify-prices', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + tok,
+                  },
+                  body: JSON.stringify({ goodsIds: gidList }),
+                });
+                if (vpRes.ok) {
+                  var vpData = await vpRes.json();
+                  if (vpData && vpData.prices) {
+                    for (var vi = 0; vi < state.cartItems.length; vi++) {
+                      var cItem = state.cartItems[vi];
+                      var cGid = String(cItem.goodsId || cItem.productId || '');
+                      var srvP = vpData.prices[cGid];
+                      if (srvP) {
+                        if (srvP.inStock === false) {
+                          state.placingOrder = false;
+                          state.orderActionError =
+                            'المنتج "' + brandClean(cItem.name) + '" نفدت كميته حالياً ولا يمكن إتمام طلبه.';
+                          renderCartDrawer();
+                          return;
+                        }
+                        if (Number(srvP.priceUsd) > 0) {
+                          cItem.priceUsd = Number(srvP.priceUsd);
+                        }
+                        if (srvP.originalPriceUsd != null && Number(srvP.originalPriceUsd) > 0) {
+                          cItem.originalPriceUsd = Number(srvP.originalPriceUsd);
+                        }
+                      }
+                    }
+                    registerCatalogItems(state.cartItems);
+                    saveCartLocal(state.cartItems);
+                  }
+                }
+              }
+            } catch (vpErr) {}
+          }
+
           var firstOrderEligible = isFirstOrderEligible();
           var walletBal = getAvailableWalletIqd();
           var promoPercent = state.appliedPromo ? Number(state.appliedPromo.percent) || 0 : 0;
@@ -4864,6 +5617,7 @@
           }
 
           if (method === 'asiacell' && depositIqd > 10000) {
+            state.placingOrder = false;
             state.checkoutPaymentMethod = 'zain_cash';
             state.orderActionError =
               'دفع العربون برصيد آسيا سيل متاح فقط عندما يكون العربون 10,000 د.ع أو أقل. يرجى اختيار زين كاش أو سوبر كي (الرافدين).';
@@ -4874,6 +5628,7 @@
           if (method === 'asiacell') {
             var cleanPin = String(state.checkoutAsiacellCard || '').trim();
             if (cleanPin.length < 6 || cleanPin.length > 40) {
+              state.placingOrder = false;
               state.orderActionError =
                 'يرجى إدخال رقم كارت تعبئة آسيا سيل بشكل صحيح (من 6 إلى 40 خانة).';
               renderCartDrawer();
@@ -4881,20 +5636,20 @@
             }
           } else if (method !== 'wallet') {
             if (state.receiptUploadState.uploading) {
+              state.placingOrder = false;
               state.orderActionError = 'يرجى الانتظار لحين اكتمال رفع صورة إيصال التحويل.';
               renderCartDrawer();
               return;
             }
-            if (!state.receiptUploadState.url || state.receiptUploadState.url.length < 10) {
+            if (!isValidR2ReceiptUrl(state.receiptUploadState.url)) {
+              state.placingOrder = false;
               state.orderActionError =
-                'يرجى رفع صورة إيصال تحويل العربون (' + getPaymentMethodLabel(method) + ') أولاً قبل تثبيت الطلب.';
+                'يرجى رفع صورة إيصال تحويل العربون (' + getPaymentMethodLabel(method) + ') عبر زر الرفع أولاً قبل تثبيت الطلب.';
               renderCartDrawer();
               return;
             }
           }
 
-          state.placingOrder = true;
-          state.orderActionError = null;
           renderCartDrawer();
 
           var orderId =
@@ -5102,9 +5857,16 @@
                   .then(function () {
                     return loadUserPrivateAndCart(user);
                   })
-                  .catch(function () {});
+                  .finally(function () {
+                    scheduleWelcomePopupCheck();
+                  });
                 if (isAdminUser()) {
-                  fetch('./api/r2/status')
+                  user.getIdToken()
+                    .then(function (tok) {
+                      return fetch('./api/r2/status', {
+                        headers: { Authorization: 'Bearer ' + tok },
+                      });
+                    })
                     .then(function (r) {
                       return r.ok ? r.json() : null;
                     })
@@ -5116,11 +5878,14 @@
               } else {
                 state.userAccountDoc = null;
                 state.myReferralDoc = null;
+                state.myReferralStatsDoc = null;
                 state.useWalletBalance = false;
                 state.deliveryProfile = null;
                 state.deliveryDocExists = false;
                 state.orders = [];
+                state.walletLogs = [];
                 if (state.adminModalOpen) closeAdminModal();
+                scheduleWelcomePopupCheck();
               }
               updateAccountTriggersUI();
               renderNavAndTabs();
@@ -5132,6 +5897,7 @@
             state.authLoading = false;
             state.firebaseReady = false;
             console.error('Firebase init failed:', e);
+            scheduleWelcomePopupCheck();
           }
         }
 
@@ -5164,6 +5930,7 @@
           signOut(fbAuth).then(function () {
             state.userAccountDoc = null;
             state.myReferralDoc = null;
+            state.myReferralStatsDoc = null;
             state.useWalletBalance = false;
             state.deliveryProfile = null;
             state.deliveryDocExists = false;
@@ -5231,6 +5998,12 @@
           renderAuthModal();
           if (state.authUser && state.authTab === 'orders') {
             void loadCustomerOrders();
+          } else if (state.authUser && state.authTab === 'wallet') {
+            void syncUserAccountDoc(state.authUser).then(function () {
+              return loadUserWalletLogs(state.authUser);
+            }).then(function () {
+              if (state.authModalOpen) renderAuthModal();
+            }).catch(function () {});
           }
         }
 
@@ -5696,8 +6469,9 @@
           var myRefCode =
             (state.userAccountDoc && state.userAccountDoc.referralCode) ||
             buildUserReferralCode(u.uid);
-          var refUses = (state.myReferralDoc && Number(state.myReferralDoc.totalUses)) || 0;
-          var refEarned = (state.myReferralDoc && Number(state.myReferralDoc.totalEarnedIqd)) || 0;
+          var refStatsSource = state.myReferralStatsDoc || state.myReferralDoc;
+          var refUses = (refStatsSource && Number(refStatsSource.totalUses)) || 0;
+          var refEarned = (refStatsSource && Number(refStatsSource.totalEarnedIqd)) || 0;
 
           var tabsBar =
             '<div class="account-tabs">' +
@@ -5811,9 +6585,9 @@
               '</div>' +
               '<div class="cart-card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<h3 style="margin:0;font-size:14.5px;font-weight:700;">كود الدعوة الخاص بك (5% للأصدقاء و 5% لك)</h3>' +
+              '<h3 style="margin:0;font-size:14.5px;font-weight:700;">كود الدعوة الخاص بك (5% للأصدقاء و 3% لك)</h3>' +
               '<span style="font-size:11px;font-weight:700;color:#854d0e;">للأصدقاء فقط</span></div>' +
-              '<p style="margin:0;font-size:12px;color:#5e5e58;line-height:1.6;">أرسل هذا الكود لزملائك وأصدقائك: عند طلبهم يحصلون على <strong>خصم 5%</strong>، وبمجرد تأكيد طلبهم يُضاف لك تلقائياً <strong>5% من قيمة الطلب</strong> كرصيد في محفظتك! (لا يمكن استخدام هذا الكود لطلبك الشخصي).</p>' +
+              '<p style="margin:0;font-size:12px;color:#5e5e58;line-height:1.6;">أرسل هذا الكود لزملائك وأصدقائك: عند طلبهم يحصلون على <strong>خصم 5%</strong>، وبعد تثبيت الطلب وتأكيد العربون وشحن الطلب يُضاف لك تلقائياً <strong>3% من قيمة الطلب</strong> كرصيد في محفظتك! (لا يمكن استخدام هذا الكود لطلبك الشخصي).</p>' +
               '<div class="referral-code-box">' +
               '<div><div style="font-size:11px;color:#713f12;">كود الدعوة الحصري</div>' +
               '<div class="font-latin" dir="ltr" style="font-size:20px;font-weight:800;letter-spacing:0.06em;color:#0d0d0d;">' +
@@ -5848,7 +6622,41 @@
               (firstEligible
                 ? '🎁 <strong>مؤهل لخصم الطلب الأول:</strong> سيُطبق خصم 10% تلقائياً في سلة فندر على أول طلب لك!'
                 : '✓ تم الاستفادة من خصم 10% الخاص بالطلب الأول في حسابك.') +
-              '</div></div></div>';
+              '</div></div>' +
+              (Array.isArray(state.walletLogs) && state.walletLogs.length > 0
+                ? '<div class="cart-card" style="padding:16px;display:flex;flex-direction:column;gap:10px;">' +
+                  '<div style="font-size:13.5px;font-weight:700;">سجل إضافات وتعويضات المحفظة</div>' +
+                  state.walletLogs
+                    .slice(0, 10)
+                    .map(function (lg) {
+                      var kindText =
+                        lg.kind === 'compensation'
+                          ? 'تعويض مباشر'
+                          : lg.kind === 'referral_reward'
+                            ? 'مكافأة دعوة صديق (3%)'
+                            : 'إضافة رصيد من الإدارة';
+                      return (
+                        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;background:#fafaf6;border:1px solid #e6e6e0;">' +
+                        '<div style="min-width:0;">' +
+                        '<div style="font-size:12.5px;font-weight:700;color:#0d0d0d;">' +
+                        escapeHtml(kindText) +
+                        '</div>' +
+                        '<div style="font-size:11.5px;color:#5e5e58;">' +
+                        escapeHtml(lg.reason || '') +
+                        (lg.orderId ? ' · #' + escapeHtml(lg.orderId) : '') +
+                        '</div>' +
+                        '<div style="font-size:10.5px;color:#858173;">' +
+                        escapeHtml(formatOrderDate(lg.createdAt, true)) +
+                        '</div></div>' +
+                        '<div class="tabular-nums" style="font-size:13.5px;font-weight:800;color:#166534;flex-shrink:0;" dir="ltr">+' +
+                        escapeHtml(formatIqd(lg.amountIqd || 0)) +
+                        '</div></div>'
+                      );
+                    })
+                    .join('') +
+                  '</div>'
+                : '') +
+              '</div>';
           } else {
             if (state.ordersLoading) {
               tabBody =
@@ -6277,9 +7085,9 @@
             ghostAttr: 'data-hero-action="address"',
           },
           {
-            eyebrow: 'محفظة فندر وكود الدعوة 5% + 5%',
-            title: 'شارك كودك لأصدقائك ليحصلوا على 5% خصم وتربح 5% لمحفظتك',
-            sub: 'رصيد محفظتك يُستخدم مباشرة في أي طلب داخل المتجر مع شحن مجاني بالكامل.',
+            eyebrow: 'محفظة فندر وكود الدعوة 5% + 3%',
+            title: 'شارك كودك لأصدقائك ليحصلوا على 5% خصم وتربح 3% لمحفظتك',
+            sub: 'يُضاف رصيد 3% لمحفظتك تلقائياً بعد تثبيت الطلب وتأكيد العربون وشحنه، مع توصيل مجاني بالكامل.',
             ctaText: 'عرض محفظتي وكودي',
             ctaAttr: 'data-hero-action="wallet"',
             ghostText: 'تصفح الأقسام',
@@ -6418,7 +7226,7 @@
               '<span class="hero-mini-icon-box" style="background:#facc15;color:#0d0d0d;">' +
               icon('wallet', 20) +
               '</span>' +
-              '<div><div class="hero-mini-title">محفظة وكود 5% + 5%</div><div class="hero-mini-sub">شارك كودك واكسب رصيداً</div></div>' +
+              '<div><div class="hero-mini-title">محفظة وكود 5% + 3%</div><div class="hero-mini-sub">شارك كودك واكسب رصيداً</div></div>' +
               '</button>' +
               '</div>';
 
@@ -6698,6 +7506,7 @@
               var incoming = Array.isArray(result.data.items)
                 ? result.data.items
                 : [];
+              registerCatalogItems(incoming);
               if (replace) {
                 state.products = incoming;
               } else {
@@ -6781,6 +7590,7 @@
               state.products = Array.isArray(result.data.items)
                 ? result.data.items
                 : [];
+              registerCatalogItems(state.products);
               state.searchSuggestions = Array.isArray(result.data.suggestions)
                 ? result.data.suggestions
                 : [];
@@ -6845,7 +7655,7 @@
               priceUsd: payload.priceUsd,
               originalPriceUsd: payload.originalPriceUsd,
               quantity: payload.quantity,
-              image: payload.image,
+              image: safeImgUrl(payload.image),
               source: 'store',
             };
             if (payload.priceIqdDirect && Number(payload.priceIqdDirect) > 0) {
@@ -6859,6 +7669,7 @@
                 Number(payload.originalPriceIqdDirect)
               );
             }
+            entry = reanchorCartItem(entry);
             state.cartItems.unshift(entry);
           }
           persistCart(state.cartItems);
@@ -6985,6 +7796,7 @@
                 );
               }
               state.productDetail = result.data;
+              registerCatalogItems([result.data]);
               var resolvedInStock = result.data.inStock !== false;
               if (state.selectedProduct) {
                 state.selectedProduct.inStock = resolvedInStock;
@@ -7449,6 +8261,7 @@
                 it.quantity,
                 it.priceUsd,
                 it.originalPriceUsd || 0,
+                it.goodsId || it.productId || '',
               ];
             }),
             t: summary.finalIqd,
@@ -8108,28 +8921,27 @@
           if (hashMatch && hashMatch[1]) {
             var decoded = decodeSharePayload(hashMatch[1]);
             if (decoded && Array.isArray(decoded.i)) {
-              var mappedItems = decoded.i.map(function (row) {
-                return {
-                  sku: row[0] || '',
+              var mappedItems = decoded.i.slice(0, 25).map(function (row) {
+                return reanchorCartItem({
+                  goodsId: row[7] ? String(row[7]).slice(0, 64) : '',
+                  productId: row[7] ? String(row[7]).slice(0, 64) : '',
+                  sku: String(row[0] || '').slice(0, 64),
                   name: brandClean(row[1] || 'منتج من متجر فندر'),
-                  colorName: row[2] || '',
-                  size: row[3] || '',
-                  quantity: Math.max(1, Number(row[4]) || 1),
+                  colorName: String(row[2] || '').slice(0, 80),
+                  size: String(row[3] || '').slice(0, 48),
+                  quantity: Math.max(1, Math.min(99, Number(row[4]) || 1)),
                   priceUsd: Number(row[5]) || 0,
                   originalPriceUsd: row[6] ? Number(row[6]) : null,
                   image: '',
                   source: 'store',
-                };
+                });
               });
-              var summary = calculateCartSummary(
-                mappedItems,
-                Number(decoded.d) || 0
-              );
+              var summary = calculateCartSummary(mappedItems, 0);
               state.sharedRecord = {
                 shareId: 'FENDER',
                 items: mappedItems,
-                promoCode: decoded.p || null,
-                promoDiscountPercent: Number(decoded.d) || 0,
+                promoCode: decoded.p ? String(decoded.p).slice(0, 24) : null,
+                promoDiscountPercent: 0,
                 totalCount: summary.totalCount,
                 subtotalOriginalIqd: summary.originalSubtotalIqd,
                 totalAfterDiscountIqd: summary.finalIqd,
@@ -8259,6 +9071,327 @@
             '</div></div>';
         }
 
+        function openPoliciesModal() {
+          state.policiesModalOpen = true;
+          if (els.policiesModal) els.policiesModal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+          renderPoliciesModal();
+        }
+
+        function closePoliciesModal() {
+          state.policiesModalOpen = false;
+          if (els.policiesModal) els.policiesModal.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        function renderPoliciesModal() {
+          if (!state.policiesModalOpen || !els.policiesModalContent) return;
+          els.policiesModalContent.innerHTML =
+            '<div class="modal-top dark">' +
+            '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<span style="color:#facc15;display:flex;">' +
+            icon('shield', 18) +
+            '</span><div><h2 style="margin:0;font-size:15.5px;font-weight:700;">سياسات الموقع — متجر فندر</h2>' +
+            '<p style="margin:2px 0 0;font-size:11px;color:#b8b8b0;">الشحن والتعويض المباشر وسياسة الإرجاع</p></div></div>' +
+            '<button type="button" id="close-policies-modal-btn" aria-label="إغلاق السياسات" class="icon-close-btn dark">' +
+            icon('x', 16) +
+            '</button></div>' +
+            '<div class="modal-scroll" style="padding:20px;display:flex;flex-direction:column;gap:12px;">' +
+            '<div class="policy-card is-highlight">' +
+            '<div class="policy-card-top"><span class="policy-icon-box">' + icon('truck', 18) + '</span><span class="policy-badge">تعويض خلال أقل من 48 ساعة</span></div>' +
+            '<h3 class="policy-title">1. سياسة الشحن</h3>' +
+            '<p class="policy-text">في حال تلف أو ضياع أي منتج أثناء الشحن، فسيتم تعويضك بشكل مباشر خلال أقل من 48 ساعة، ويضاف سعر المنتج الذي تلف أو الذي ضاع إلى محفظتك داخل الموقع.</p>' +
+            '</div>' +
+            '<div class="policy-card">' +
+            '<div class="policy-card-top"><span class="policy-icon-box">' + icon('shield', 18) + '</span><span class="policy-badge">مطابقة الطلب</span></div>' +
+            '<h3 class="policy-title">2. عدم الإرجاع عند تطابق القياس واللون</h3>' +
+            '<p class="policy-text">في حال وصول الطلب وكان القياسات والألوان نفس ما طلبتها أنت، فلا يمكن إعادة أو إرجاع هذا الطلب.</p>' +
+            '</div>' +
+            '<div class="policy-card">' +
+            '<div class="policy-card-top"><span class="policy-icon-box">' + icon('refresh', 18) + '</span><span class="policy-badge">ضمان الإرجاع</span></div>' +
+            '<h3 class="policy-title">3. الإرجاع عند عدم التطابق</h3>' +
+            '<p class="policy-text">يمكنك إرجاع قطعة أو طلب في حال لم يتطابق مع الطلب الذي قمت بتسليمه أو بتثبيته.</p>' +
+            '</div>' +
+            '<div class="alert-info">يمكن استخدام رصيد التعويض داخل محفظتك مباشرة في أي طلب جديد داخل متجر فندر، مع توصيل مجاني لجميع محافظات العراق.</div>' +
+            '</div>';
+        }
+
+        var WELCOME_OFFER_CYCLE_KEY = 'fender_welcome_offer_cycle_v1';
+        var SIGNED_IN_WELCOME_OFFERS = ['share_referral', 'free_shipping', 'order_now'];
+        var welcomePopupTimer = null;
+
+        function nextSignedInWelcomeOfferKey() {
+          var idx = 0;
+          try {
+            var raw = Number(window.localStorage.getItem(WELCOME_OFFER_CYCLE_KEY) || '0');
+            idx = Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+            window.localStorage.setItem(WELCOME_OFFER_CYCLE_KEY, String((idx + 1) % SIGNED_IN_WELCOME_OFFERS.length));
+          } catch (e) {
+            idx = Math.floor(Date.now() / 1000) % SIGNED_IN_WELCOME_OFFERS.length;
+          }
+          return SIGNED_IN_WELCOME_OFFERS[idx % SIGNED_IN_WELCOME_OFFERS.length];
+        }
+
+        function scheduleWelcomePopupCheck() {
+          if (state.welcomeShownThisLoad || !splashDone || state.authLoading) return;
+          if (welcomePopupTimer) clearTimeout(welcomePopupTimer);
+          welcomePopupTimer = setTimeout(function () {
+            maybeShowWelcomePopup();
+          }, 380);
+        }
+
+        function maybeShowWelcomePopup() {
+          if (state.welcomeShownThisLoad || !splashDone || state.authLoading) return;
+          if (
+            state.authModalOpen ||
+            state.cartOpen ||
+            state.selectedProduct ||
+            state.sharedRecord ||
+            state.supportModalOpen ||
+            state.policiesModalOpen ||
+            state.adminModalOpen
+          ) {
+            return;
+          }
+          state.welcomeShownThisLoad = true;
+          if (!state.authUser) {
+            state.welcomeOfferKey = 'guest_welcome';
+          } else {
+            state.welcomeOfferKey = nextSignedInWelcomeOfferKey();
+          }
+          openWelcomeModal();
+        }
+
+        function openWelcomeModal() {
+          state.welcomeModalOpen = true;
+          if (els.welcomeModal) els.welcomeModal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+          renderWelcomeModal();
+        }
+
+        function closeWelcomeModal() {
+          state.welcomeModalOpen = false;
+          if (els.welcomeModal) els.welcomeModal.classList.add('hidden');
+          document.body.style.overflow = '';
+        }
+
+        function renderWelcomeModal() {
+          if (!state.welcomeModalOpen || !els.welcomeModalContent) return;
+
+          var isSignedIn = Boolean(state.authUser);
+          var offerKey = isSignedIn ? (state.welcomeOfferKey || 'share_referral') : 'guest_welcome';
+          var myRefCode = isSignedIn
+            ? ((state.userAccountDoc && state.userAccountDoc.referralCode) || buildUserReferralCode(state.authUser.uid))
+            : '';
+          var walletBal = isSignedIn ? getAvailableWalletIqd() : 0;
+          var firstEligible = isSignedIn ? isFirstOrderEligible() : true;
+          var savedGov = (state.deliveryProfile && state.deliveryProfile.governorate) || '';
+
+          var mosaicUrls = [
+            pickShowcaseThumb('electronics', 0),
+            pickShowcaseThumb('watches_jewelry', 8),
+            pickShowcaseThumb('women', 4),
+            pickShowcaseThumb('home', 2),
+          ].filter(Boolean);
+
+          var heroBannerImg = './src/assets/images/promo_welcome_guest_1797587597042.jpg';
+
+          var visualHtml = '';
+          if (offerKey === 'guest_welcome') {
+            visualHtml =
+              '<div class="welcome-visual">' +
+              '<img src="' +
+              escapeHtml(heroBannerImg) +
+              '" alt="تشكيلة متجر فندر الترحيبية" class="welcome-visual-img" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" />' +
+              '<div class="welcome-visual-scrim">' +
+              '<div class="welcome-visual-kicker">متجر فندر · العراق</div>' +
+              '<div class="welcome-visual-caption">تسوق أحدث المنتجات بالدينار العراقي مع توصيل مجاني لباب بيتك</div>' +
+              '</div></div>';
+          } else if (offerKey === 'share_referral') {
+            visualHtml =
+              '<div class="welcome-visual">' +
+              '<div class="welcome-mosaic">' +
+              mosaicUrls
+                .map(function (u) {
+                  return (
+                    '<div class="welcome-mosaic-cell"><img src="' +
+                    escapeHtml(u) +
+                    '" alt="" referrerpolicy="no-referrer" /></div>'
+                  );
+                })
+                .join('') +
+              '</div>' +
+              '<div class="welcome-visual-scrim">' +
+              '<div class="welcome-visual-kicker">برنامج دعوة الأصدقاء · 5% + 3%</div>' +
+              '<div class="welcome-visual-caption">شارك كودك مع أصدقائك واكسب رصيداً حقيقياً في محفظتك بعد شحن طلباتهم</div>' +
+              '</div></div>';
+          } else {
+            var altImg = mosaicUrls[0] || heroBannerImg;
+            visualHtml =
+              '<div class="welcome-visual">' +
+              (mosaicUrls.length >= 2
+                ? '<div class="welcome-mosaic">' +
+                  [heroBannerImg, mosaicUrls[0], mosaicUrls[1], mosaicUrls[2] || heroBannerImg]
+                    .map(function (u) {
+                      return (
+                        '<div class="welcome-mosaic-cell"><img src="' +
+                        escapeHtml(u) +
+                        '" alt="" referrerpolicy="no-referrer" /></div>'
+                      );
+                    })
+                    .join('') +
+                  '</div>'
+                : '<img src="' + escapeHtml(altImg) + '" alt="عروض متجر فندر" class="welcome-visual-img" referrerpolicy="no-referrer" />') +
+              '<div class="welcome-visual-scrim">' +
+              '<div class="welcome-visual-kicker">شحن مجاني لجميع المحافظات · 0 د.ع</div>' +
+              '<div class="welcome-visual-caption">عروض متجددة أسبوعياً مع دفع عربون 25% والباقي عند الاستلام</div>' +
+              '</div></div>';
+          }
+
+          var bodyHtml = '';
+          if (offerKey === 'guest_welcome') {
+            bodyHtml =
+              '<div class="welcome-body">' +
+              '<div>' +
+              '<div class="welcome-top-row">' +
+              '<span class="welcome-kicker">هدية الأعضاء الجدد · متجر فندر</span>' +
+              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
+              icon('x', 16) +
+              '</button></div>' +
+              '<h2 class="welcome-title">سجّل الآن واحصل على خصم 10% وتوصيل مجاني لباب بيتك</h2>' +
+              '<p class="welcome-sub">أنشئ حسابك مجاناً بضغطة زر عبر Google ليُفعّل خصم الطلب الأول تلقائياً في سلتك، مع توصيل مجاني 100% لجميع محافظات العراق الـ 18.</p>' +
+              '</div>' +
+              '<div class="welcome-perks-card">' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('check', 15) + '</span><span><strong>خصم 10% تلقائي</strong> على قيمة أول طلب لك داخل متجر فندر</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span><strong>توصيل مجاني بالكامل (0 د.ع)</strong> لبغداد وكافة المحافظات لباب بيتك</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('wallet', 15) + '</span><span>احصل على كود دعوة خاص يمنح أصدقاءك <strong>5% خصم</strong> ويضيف <strong>3%</strong> لمحفظتك</span></div>' +
+              '</div>' +
+              '<div class="welcome-actions">' +
+              '<button type="button" id="welcome-guest-signin-btn" class="primary-cta" style="flex:1;height:44px;">' +
+              icon('google', 16) +
+              '<span>سجّل الآن واحصل على خصم 10%</span>' +
+              '</button>' +
+              '<button type="button" id="welcome-dismiss-btn" class="secondary-cta" style="height:44px;padding:0 16px;">تصفح المتجر</button>' +
+              '</div>' +
+              '<div class="welcome-footer-row">' +
+              '<span>تثبيت الطلب بعربون 25% فقط والباقي عند الاستلام</span>' +
+              '<span>توصيل لجميع العراق</span>' +
+              '</div></div>';
+          } else if (offerKey === 'share_referral') {
+            var waMsg =
+              'استخدم كود الدعوة الخاص بي (' +
+              myRefCode +
+              ') في متجر فندر واحصل على خصم 5% على منتجاتك مع توصيل مجاني لجميع محافظات العراق!';
+            var waHref =
+              'https://wa.me/?text=' + encodeURIComponent(waMsg + '\n' + window.location.href.split('?')[0].split('#')[0]);
+            bodyHtml =
+              '<div class="welcome-body">' +
+              '<div>' +
+              '<div class="welcome-top-row">' +
+              '<span class="welcome-kicker">ميزة حسابك · شارك واربح</span>' +
+              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
+              icon('x', 16) +
+              '</button></div>' +
+              '<h2 class="welcome-title">شارك الكود الخاص بك واحصل على 3% من قيمة طلب صديقك</h2>' +
+              '<p class="welcome-sub">عندما يطلب أصدقاؤك باستخدام كودك يحصلون فوراً على <strong>خصم 5%</strong> على منتجاتهم، وتُضاف لك <strong>3%</strong> تلقائياً في محفظتك بعد تثبيت الطلب وشحنه.</p>' +
+              '</div>' +
+              '<div class="welcome-code-row">' +
+              '<div><div style="font-size:11px;color:#713f12;">كود الدعوة الخاص بك</div>' +
+              '<div class="font-latin" dir="ltr" style="font-size:19px;font-weight:800;letter-spacing:0.06em;color:#0d0d0d;">' +
+              escapeHtml(myRefCode) +
+              '</div></div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="copy-small-btn" data-copy-text="' + escapeHtml(myRefCode) + '" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #0d0d0d;background:#fff;color:#0d0d0d;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">' +
+              icon('copy', 14) +
+              '<span>نسخ الكود</span></button>' +
+              '<a href="' + escapeHtml(waHref) + '" target="_blank" rel="noopener noreferrer" style="height:36px;padding:0 12px;border-radius:10px;background:#166534;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;text-decoration:none;">' +
+              icon('phone', 14) +
+              '<span>واتساب</span></a>' +
+              '</div></div>' +
+              '<div class="welcome-actions">' +
+              '<button type="button" data-welcome-action="wallet" class="primary-cta" style="flex:1;height:44px;">' +
+              icon('wallet', 16) +
+              '<span>عرض محفظتي (' + escapeHtml(formatIqd(walletBal)) + ')</span>' +
+              '</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '</div>' +
+              '<div class="welcome-footer-row">' +
+              '<span>رصيد المحفظة جاهز للطلب في أي وقت</span>' +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              '</div></div>';
+          } else if (offerKey === 'free_shipping') {
+            bodyHtml =
+              '<div class="welcome-body">' +
+              '<div>' +
+              '<div class="welcome-top-row">' +
+              '<span class="welcome-kicker">عرض اليوم · توصيل مجاني 100%</span>' +
+              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
+              icon('x', 16) +
+              '</button></div>' +
+              '<h2 class="welcome-title">اطلب الآن واحصل على توصيل مجاني بالكامل لباب بيتك</h2>' +
+              '<p class="welcome-sub">' +
+              (savedGov
+                ? 'عنوانك المحفوظ في محافظة <strong>' + escapeHtml(savedGov) + '</strong> مؤهل الآن لتوصيل مجاني تماماً (0 د.ع) دون أي رسوم شحن إضافية.'
+                : 'جميع طلباتك في متجر فندر تصلك لباب بيتك مجاناً بالكامل إلى بغداد وجميع محافظات العراق الـ 18.') +
+              '</p></div>' +
+              '<div class="welcome-perks-card">' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span><strong>شحن مجاني 0 د.ع</strong> على كل الأقسام والمنتجات بدون حد أدنى للطلب</span></div>' +
+              (firstEligible
+                ? '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('tag', 15) + '</span><span><strong>خصم 10% متاح لك الآن</strong> على أول طلب لك داخل السلة</span></div>'
+                : '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('wallet', 15) + '</span><span>رصيدك الحالي في المحفظة: <strong class="tabular-nums">' + escapeHtml(formatIqd(walletBal)) + '</strong></span></div>') +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('shield', 15) + '</span><span>تعويض فوري خلال أقل من 48 ساعة في حال تلف أو ضياع أي قطعة بالشحن</span></div>' +
+              '</div>' +
+              '<div class="welcome-actions">' +
+              '<button type="button" data-welcome-action="catalog" class="primary-cta" style="flex:1;height:44px;">' +
+              icon('bag', 16) +
+              '<span>اطلب الآن وتصفح العروض</span>' +
+              '</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '</div>' +
+              '<div class="welcome-footer-row">' +
+              '<span>دفع عربون 25% والباقي عند استلام الطلب</span>' +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              '</div></div>';
+          } else {
+            bodyHtml =
+              '<div class="welcome-body">' +
+              '<div>' +
+              '<div class="welcome-top-row">' +
+              '<span class="welcome-kicker">' + (firstEligible ? 'خصم الطلب الأول · 10% + شحن مجاني' : 'تشكيلات متجر فندر المتجددة') + '</span>' +
+              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
+              icon('x', 16) +
+              '</button></div>' +
+              '<h2 class="welcome-title">' +
+              (firstEligible
+                ? 'اطلب الآن واحصل على خصم 10% لأول طلب وتوصيل مجاني بالكامل'
+                : 'تشكيلات جديدة بانتظارك مع توصيل مجاني وخصومات مستمرة') +
+              '</h2>' +
+              '<p class="welcome-sub">' +
+              (firstEligible
+                ? 'هديتك الترحيبية جاهزة في سلة فندر الآن: <strong>خصم 10%</strong> على إجمالي أول طلب لك + <strong>شحن مجاني 100%</strong> لأي محافظة بالعراق.'
+                : 'اكتشف أحدث عروض الإلكترونيات والأزياء والمنزل، واستفد من رصيد محفظتك أو شارك كودك (' + escapeHtml(myRefCode) + ') لربح 3% عن كل طلب.') +
+              '</p></div>' +
+              '<div class="welcome-perks-card">' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('check', 15) + '</span><span>أسعار واضحة بالدينار العراقي وتشكيلات محدثة باستمرار</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span>تتبع مسار شحنتك خطوة بخطوة حتى وصولها لباب بيتك مجاناً</span></div>' +
+              '</div>' +
+              '<div class="welcome-actions">' +
+              '<button type="button" data-welcome-action="' + (state.cartItems.length > 0 ? 'cart' : 'catalog') + '" class="primary-cta" style="flex:1;height:44px;">' +
+              icon('bag', 16) +
+              '<span>' + (state.cartItems.length > 0 ? 'إكمال طلبي في السلة' : 'تصفح المنتجات والعروض الآن') + '</span>' +
+              '</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '</div>' +
+              '<div class="welcome-footer-row">' +
+              '<span>كود دعوتك: <strong class="font-latin" dir="ltr">' + escapeHtml(myRefCode) + '</strong></span>' +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              '</div></div>';
+          }
+
+          els.welcomeModalContent.innerHTML =
+            '<div class="welcome-split">' + visualHtml + bodyHtml + '</div>';
+        }
+
         function openLightbox(url) {
           var safe = safeImgUrl(url);
           if (!safe) return;
@@ -8296,6 +9429,7 @@
           document.body.style.overflow = 'hidden';
           renderAdminModal();
           void loadAdminOrders();
+          void loadAdminUsers();
           void loadAdminProducts();
           void loadAdminCoupons();
           void loadStoreSettings();
@@ -8352,17 +9486,27 @@
             var isConfirmedStage =
               newStatus === 'deposit_verified' ||
               newStatus === 'confirmed' ||
-              newStatus === 'shipped';
+              newStatus === 'shipped' ||
+              newStatus === 'delivered';
+            var isShippedStage =
+              newStatus === 'shipped' || newStatus === 'delivered';
             if (isConfirmedStage && !(ordData && ordData.depositConfirmedAt)) {
               payload.depositConfirmedAt = serverTimestamp();
             }
 
+            var baseOrderTotal = Math.max(
+              0,
+              Math.round(Number(ordData && ordData.totalAfterDiscountIqd) || 0) +
+                Math.round(Number(ordData && ordData.walletUsedIqd) || 0)
+            );
+            var maxExpectedReward = Math.round(baseOrderTotal * (REFERRAL_REWARD_PERCENT / 100)) + 100;
             var rewardIqd = Math.min(
               5000000,
+              maxExpectedReward,
               Math.max(0, Math.round(Number(ordData && ordData.referralRewardIqd) || 0))
             );
             var shouldCreditReferral =
-              isConfirmedStage &&
+              isShippedStage &&
               ordData &&
               ordData.referralCode &&
               ordData.referralOwnerId &&
@@ -8377,33 +9521,61 @@
               var refSnap = await getDoc(
                 doc(fbDb, 'referrals', ordData.referralCode)
               );
+              var statsSnap = await getDoc(
+                doc(fbDb, 'users', ordData.referralOwnerId, 'private', 'referralStats')
+              );
               var batch = writeBatch(fbDb);
               if (ownerSnap.exists()) {
-                var ownerData = ownerSnap.data();
-                if (ownerData && ownerData.referralCode) {
-                  var curWallet = Math.max(
-                    0,
-                    Math.round(Number(ownerData.walletBalanceIqd) || 0)
-                  );
-                  batch.update(doc(fbDb, 'users', ordData.referralOwnerId), {
-                    walletBalanceIqd: curWallet + rewardIqd,
+                var ownerData = ownerSnap.data() || {};
+                var curWallet = Math.max(
+                  0,
+                  Math.round(Number(ownerData.walletBalanceIqd) || 0)
+                );
+                batch.update(doc(fbDb, 'users', ordData.referralOwnerId), {
+                  walletBalanceIqd: curWallet + rewardIqd,
+                  updatedAt: serverTimestamp(),
+                });
+                var refLogId = 'REF_' + orderId;
+                batch.set(
+                  doc(fbDb, 'users', ordData.referralOwnerId, 'walletLogs', refLogId),
+                  {
+                    logId: refLogId,
+                    ownerId: ordData.referralOwnerId,
+                    amountIqd: rewardIqd,
+                    reason:
+                      'مكافأة دعوة صديق (3%) للطلب #' +
+                      orderId +
+                      ' بعد تثبيت الطلب وتأكيد العربون والشحن',
+                    kind: 'referral_reward',
+                    orderId: orderId,
+                    createdAt: serverTimestamp(),
+                  }
+                );
+                payload.referralCredited = true;
+                creditedOwner = true;
+
+                var prevStats = statsSnap.exists() ? statsSnap.data() : (refSnap.exists() ? refSnap.data() : {});
+                var nextUses = Math.max(0, Math.round(Number(prevStats.totalUses) || 0)) + 1;
+                var nextEarned = Math.max(0, Math.round(Number(prevStats.totalEarnedIqd) || 0)) + rewardIqd;
+
+                batch.set(
+                  doc(fbDb, 'users', ordData.referralOwnerId, 'private', 'referralStats'),
+                  {
+                    ownerId: ordData.referralOwnerId,
+                    code: String(ordData.referralCode),
+                    totalUses: nextUses,
+                    totalEarnedIqd: nextEarned,
+                    updatedAt: serverTimestamp(),
+                  },
+                  { merge: true }
+                );
+
+                if (refSnap.exists()) {
+                  batch.update(doc(fbDb, 'referrals', ordData.referralCode), {
+                    totalUses: nextUses,
+                    totalEarnedIqd: nextEarned,
                     updatedAt: serverTimestamp(),
                   });
-                  payload.referralCredited = true;
-                  creditedOwner = true;
-                  if (refSnap.exists()) {
-                    var refData = refSnap.data();
-                    batch.update(doc(fbDb, 'referrals', ordData.referralCode), {
-                      totalUses:
-                        Math.max(0, Math.round(Number(refData.totalUses) || 0)) + 1,
-                      totalEarnedIqd:
-                        Math.max(
-                          0,
-                          Math.round(Number(refData.totalEarnedIqd) || 0)
-                        ) + rewardIqd,
-                      updatedAt: serverTimestamp(),
-                    });
-                  }
                 }
               }
               batch.update(doc(fbDb, 'orders', orderId), payload);
@@ -8413,26 +9585,166 @@
             }
 
             await loadAdminOrders();
+            if (creditedOwner) {
+              void loadAdminUsers();
+            }
             if (
               creditedOwner &&
               state.authUser &&
               ordData.referralOwnerId === state.authUser.uid
             ) {
               await syncUserAccountDoc(state.authUser);
+              await loadUserWalletLogs(state.authUser);
             }
             showToast(
               creditedOwner
-                ? 'تم تأكيد العربون وإضافة مكافأة الدعوة (' +
+                ? 'تم شحن الطلب وإضافة مكافأة الدعوة (3%: ' +
                     formatIqd(rewardIqd) +
                     ') لمحفظة صاحب الكود'
                 : isConfirmedStage
-                  ? 'تم تأكيد استلام العربون وبدء مسار الشحن للطلب #' + orderId
+                  ? 'تم تحديث الطلب وبدء أو متابعة مسار الشحن للطلب #' + orderId
                   : 'تم تحديث حالة الطلب #' + orderId
             );
           } catch (error) {
             state.adminOrdersError = mapFirestoreErrorToArabic(error);
           } finally {
             state.adminUpdatingOrderId = null;
+            if (state.adminModalOpen) renderAdminModal();
+          }
+        }
+
+        async function loadAdminUsers() {
+          if (!fbDb || !isAdminUser()) return;
+          state.adminUsersLoading = true;
+          state.adminUsersError = null;
+          if (state.adminModalOpen && state.adminTab === 'wallets') renderAdminModal();
+          try {
+            var q = query(collection(fbDb, 'users'), limit(100));
+            var snap = await getDocs(q);
+            var list = [];
+            snap.forEach(function (d) {
+              var u = d.data() || {};
+              if (!u.uid) u.uid = d.id;
+              list.push(u);
+            });
+            list.sort(function (a, b) {
+              var wb = Math.round(Number(b.walletBalanceIqd) || 0) - Math.round(Number(a.walletBalanceIqd) || 0);
+              if (wb !== 0) return wb;
+              return toOrderMillis(b.updatedAt) - toOrderMillis(a.updatedAt);
+            });
+            state.adminUsers = list;
+          } catch (error) {
+            state.adminUsersError = mapFirestoreErrorToArabic(error);
+          } finally {
+            state.adminUsersLoading = false;
+            if (state.adminModalOpen && state.adminTab === 'wallets') renderAdminModal();
+          }
+        }
+
+        async function creditUserWalletByAdmin(vals) {
+          if (!fbDb || !isAdminUser()) return;
+          state.adminWalletMsg = null;
+          var rawTarget = String((vals && vals.targetUserId) || '').trim();
+          var amountIqd = Math.round(Number((vals && vals.amountIqd) || 0));
+          var kind = vals && vals.kind === 'admin_topup' ? 'admin_topup' : 'compensation';
+          var cleanReason = String((vals && vals.reason) || '').trim().slice(0, 240);
+          var cleanOrderId = String((vals && vals.orderId) || '').trim().replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 32);
+
+          if (!rawTarget || rawTarget.length < 3) {
+            state.adminWalletMsg = {
+              type: 'error',
+              text: 'يرجى تحديد حساب الزبون أو إدخال معرّف الحساب (UID) أو كود الدعوة الخاص به.',
+            };
+            renderAdminModal();
+            return;
+          }
+          if (!Number.isFinite(amountIqd) || amountIqd < 250 || amountIqd > 5000000) {
+            state.adminWalletMsg = {
+              type: 'error',
+              text: 'يرجى إدخال مبلغ صحيح بالدينار العراقي بين 250 د.ع و 5,000,000 د.ع.',
+            };
+            renderAdminModal();
+            return;
+          }
+          if (cleanReason.length < 2) {
+            state.adminWalletMsg = {
+              type: 'error',
+              text: 'يرجى كتابة سبب الإضافة أو التعويض ليظهر بوضوح في سجل المحفظة.',
+            };
+            renderAdminModal();
+            return;
+          }
+
+          state.adminWalletSaving = true;
+          renderAdminModal();
+          try {
+            var resolvedUid = rawTarget;
+            if (/^FN[A-Z0-9_\-]{2,22}$/i.test(rawTarget)) {
+              var refCheck = await getDoc(doc(fbDb, 'referrals', rawTarget.toUpperCase()));
+              if (refCheck.exists() && refCheck.data() && refCheck.data().ownerId) {
+                resolvedUid = String(refCheck.data().ownerId);
+              }
+            }
+            var userRef = doc(fbDb, 'users', resolvedUid);
+            var userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+              throw new Error('لم يتم العثور على حساب مستخدم بهذا المعرّف في قاعدة البيانات.');
+            }
+            var uData = userSnap.data() || {};
+            var curWallet = Math.max(0, Math.round(Number(uData.walletBalanceIqd) || 0));
+            var nextWallet = curWallet + amountIqd;
+            var logId =
+              'WLT' +
+              Date.now().toString(36).toUpperCase() +
+              Math.random().toString(36).slice(2, 6).toUpperCase();
+
+            var logPayload = {
+              logId: logId,
+              ownerId: resolvedUid,
+              amountIqd: amountIqd,
+              reason: cleanReason,
+              kind: kind,
+              createdAt: serverTimestamp(),
+            };
+            if (cleanOrderId) logPayload.orderId = cleanOrderId;
+
+            var batch = writeBatch(fbDb);
+            batch.update(userRef, {
+              walletBalanceIqd: nextWallet,
+              updatedAt: serverTimestamp(),
+            });
+            batch.set(doc(fbDb, 'users', resolvedUid, 'walletLogs', logId), logPayload);
+            await batch.commit();
+
+            state.adminWalletTargetUid = resolvedUid;
+            state.adminWalletOrderId = cleanOrderId;
+            state.adminWalletMsg = {
+              type: 'success',
+              text:
+                'تمت إضافة ' +
+                formatIqd(amountIqd) +
+                ' إلى محفظة ' +
+                (uData.displayName || resolvedUid.slice(0, 10)) +
+                ' بنجاح (الرصيد الجديد: ' +
+                formatIqd(nextWallet) +
+                ').',
+            };
+            await loadAdminUsers();
+            if (state.authUser && state.authUser.uid === resolvedUid) {
+              await syncUserAccountDoc(state.authUser);
+              await loadUserWalletLogs(state.authUser);
+            }
+            showToast('تمت إضافة ' + formatIqd(amountIqd) + ' لمحفظة الزبون');
+          } catch (error) {
+            state.adminWalletMsg = {
+              type: 'error',
+              text:
+                error && error.message && error.message.indexOf('لم يتم العثور') !== -1
+                  ? error.message
+                  : mapFirestoreErrorToArabic(error),
+            };
+          } finally {
+            state.adminWalletSaving = false;
             if (state.adminModalOpen) renderAdminModal();
           }
         }
@@ -8784,6 +10096,7 @@
                   return {
                     goodsId: it.goodsId || it.productId || '',
                     sku: it.sku || '',
+                    size: it.size || '',
                     name: it.name || '',
                     quantity: Math.max(1, Number(it.quantity) || 1),
                   };
@@ -8794,12 +10107,13 @@
             if (!res.ok) {
               throw new Error((data && data.error) || 'تعذر إنشاء رابط سلة شي إن حالياً');
             }
+            var resolvedCount = Number(data.linkedCount != null ? data.linkedCount : data.itemCount) || 0;
             state.adminSheinCartMap[oid] = {
               loading: false,
               shareUrl: data.shareUrl || '',
               landingUrl: data.landingUrl || '',
-              linkedCount: Number(data.linkedCount) || 0,
-              totalItemsCount: Number(data.totalItemsCount) || 0,
+              linkedCount: resolvedCount,
+              totalItemsCount: Number(data.totalItemsCount != null ? data.totalItemsCount : (ord.items ? ord.items.length : resolvedCount)) || resolvedCount,
               unresolvedItems: Array.isArray(data.unresolvedItems) ? data.unresolvedItems : [],
               error: null,
             };
@@ -8864,6 +10178,11 @@
             (state.adminTab === 'orders' ? ' active' : '') +
             '" data-admin-tab="orders">الطلبات (' +
             orderList.length +
+            ')</button>' +
+            '<button type="button" class="admin-tab-btn' +
+            (state.adminTab === 'wallets' ? ' active' : '') +
+            '" data-admin-tab="wallets">المحافظ والتعويضات (' +
+            (state.adminUsers || []).length +
             ')</button>' +
             '<button type="button" class="admin-tab-btn' +
             (state.adminTab === 'products' ? ' active' : '') +
@@ -8961,9 +10280,9 @@
                   '<div class="dossier-title"><span style="display:inline-flex;align-items:center;gap:6px;">' +
                   icon('user', 14) +
                   '<span>معلومات صاحب الطلب</span></span>' +
-                  (ord.userId
+                  ((ord.ownerId || ord.userId)
                     ? '<span class="font-latin" dir="ltr" style="font-size:10.5px;color:#7a7a72;">ID: ' +
-                      escapeHtml(String(ord.userId).slice(0, 10)) +
+                      escapeHtml(String(ord.ownerId || ord.userId).slice(0, 10)) +
                       '</span>'
                     : '') +
                   '</div>' +
@@ -8991,16 +10310,23 @@
                   '</div>' +
                   '<div class="dossier-actions">' +
                   (ord.phone
-                    ? '<button type="button" class="mini-action-link copy-small-btn" data-copy-text="' +
-                      escapeHtml(ord.phone) +
-                      '">' +
-                      icon('copy', 12) +
-                      '<span>نسخ الرقم</span></button>' +
-                      '<a href="tel:' +
-                      escapeHtml(ord.phone) +
-                      '" class="mini-action-link">' +
-                      icon('phone', 12) +
-                      '<span>اتصال</span></a>'
+                    ? (function () {
+                        var safePhoneTel = String(ord.phone).replace(/[^0-9+]/g, '');
+                        return (
+                          '<button type="button" class="mini-action-link copy-small-btn" data-copy-text="' +
+                          escapeHtml(ord.phone) +
+                          '">' +
+                          icon('copy', 12) +
+                          '<span>نسخ الرقم</span></button>' +
+                          (safePhoneTel
+                            ? '<a href="tel:' +
+                              escapeHtml(safePhoneTel) +
+                              '" class="mini-action-link">' +
+                              icon('phone', 12) +
+                              '<span>اتصال</span></a>'
+                            : '')
+                        );
+                      })()
                     : '') +
                   (custWaHref
                     ? '<a href="' +
@@ -9008,6 +10334,15 @@
                       '" target="_blank" rel="noopener noreferrer" class="mini-action-link wa">' +
                       icon('phone', 12) +
                       '<span>واتساب الزبون</span></a>'
+                    : '') +
+                  ((ord.ownerId || ord.userId)
+                    ? '<button type="button" class="mini-action-link" data-open-wallet-credit="1" data-wallet-uid="' +
+                      escapeHtml(String(ord.ownerId || ord.userId)) +
+                      '" data-wallet-order="' +
+                      escapeHtml(String(ord.orderId || '')) +
+                      '" style="background:#fefce8;border-color:#fde047;color:#854d0e;">' +
+                      icon('wallet', 12) +
+                      '<span>شحن / تعويض محفظة الزبون</span></button>'
                     : '') +
                   '</div></div>' +
 
@@ -9051,11 +10386,11 @@
                   (ord.referralCode
                     ? '<div class="dossier-cell-full"><div class="dossier-label">تفاصيل كود الدعوة والمحفظة</div><div class="dossier-val" style="color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:4px 8px;border-radius:7px;">كود الصديق: <span class="font-latin" dir="ltr">' +
                       escapeHtml(ord.referralCode) +
-                      '</span> · مكافأة صاحب الكود (+5%): ' +
+                      '</span> · مكافأة صاحب الكود (+3%): ' +
                       escapeHtml(formatIqd(ord.referralRewardIqd || 0)) +
                       (ord.referralCredited
-                        ? ' (تمت الإضافة للمحفظة)'
-                        : ' (تُضاف تلقائياً عند تأكيد العربون)') +
+                        ? ' (تمت الإضافة للمحفظة بعد الشحن)'
+                        : ' (تُضاف تلقائياً بعد تأكيد العربون وشحن الطلب)') +
                       '</div></div>'
                     : '') +
                   (ord.asiacellCardNumber
@@ -9068,10 +10403,17 @@
                       '<span>نسخ الكارت</span></button></div></div>'
                     : '') +
                   '</div>' +
-                  (ord.receiptImageUrl
-                    ? '<div style="display:flex;align-items:center;gap:10px;background:#ffffff;border:1px solid #e2e2da;border-radius:10px;padding:8px 10px;">' +
-                      '<img src="' + escapeHtml(ord.receiptImageUrl) + '" alt="إيصال التحويل" data-lightbox-url="' + escapeHtml(ord.receiptImageUrl) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid #dcdcd4;" />' +
-                      '<div style="font-size:12px;"><strong>صورة إيصال التحويل</strong><br/><button type="button" data-lightbox-url="' + escapeHtml(ord.receiptImageUrl) + '" style="border:0;background:transparent;padding:0;color:#1d4ed8;font-weight:700;cursor:pointer;text-decoration:underline;">عرض الصورة بالحجم الكامل</button></div></div>'
+                  (isValidR2ReceiptUrl(ord.receiptImageUrl) || safeImgUrl(ord.receiptImageUrl)
+                    ? (function () {
+                        var safeRec = isValidR2ReceiptUrl(ord.receiptImageUrl)
+                          ? ord.receiptImageUrl.trim()
+                          : safeImgUrl(ord.receiptImageUrl);
+                        return (
+                          '<div style="display:flex;align-items:center;gap:10px;background:#ffffff;border:1px solid #e2e2da;border-radius:10px;padding:8px 10px;">' +
+                          '<img src="' + escapeHtml(safeRec) + '" alt="إيصال التحويل" data-lightbox-url="' + escapeHtml(safeRec) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid #dcdcd4;" />' +
+                          '<div style="font-size:12px;"><strong>صورة إيصال التحويل</strong><br/><button type="button" data-lightbox-url="' + escapeHtml(safeRec) + '" style="border:0;background:transparent;padding:0;color:#1d4ed8;font-weight:700;cursor:pointer;text-decoration:underline;">عرض الصورة بالحجم الكامل</button></div></div>'
+                        );
+                      })()
                     : '') +
                   '</div></div>' +
 
@@ -9151,7 +10493,9 @@
                         '<span>إعادة المحاولة</span></button></div>'
                       );
                     }
-                    var mainHref = cartLinkState.landingUrl || cartLinkState.shareUrl;
+                    var safeLanding = safeSheinHref(cartLinkState.landingUrl);
+                    var safeShare = safeSheinHref(cartLinkState.shareUrl);
+                    var mainHref = safeLanding || safeShare;
                     return (
                       '<div class="shein-cart-export-box" style="background:#f0fdf4;border-color:#bbf7d0;">' +
                       '<div style="font-size:12px;font-weight:700;color:#166534;display:flex;align-items:center;gap:6px;">' +
@@ -9160,23 +10504,27 @@
                       Number(cartLinkState.linkedCount || 0) +
                       ' منتج جاهز للإضافة في شي إن)</span></div>' +
                       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-                      '<a href="' +
-                      escapeHtml(mainHref) +
-                      '" target="_blank" rel="noopener noreferrer" class="shein-cart-export-btn">' +
-                      icon('externalLink', 14) +
-                      '<span>فتح السلة كاملة في شي إن</span></a>' +
-                      (cartLinkState.shareUrl && cartLinkState.landingUrl && cartLinkState.shareUrl !== cartLinkState.landingUrl
+                      (mainHref
                         ? '<a href="' +
-                          escapeHtml(cartLinkState.shareUrl) +
+                          escapeHtml(mainHref) +
+                          '" target="_blank" rel="noopener noreferrer" class="shein-cart-export-btn">' +
+                          icon('externalLink', 14) +
+                          '<span>فتح السلة كاملة في شي إن</span></a>'
+                        : '') +
+                      (safeShare && safeLanding && safeShare !== safeLanding
+                        ? '<a href="' +
+                          escapeHtml(safeShare) +
                           '" target="_blank" rel="noopener noreferrer" class="mini-action-link" style="height:36px;padding:0 12px;">' +
                           icon('link', 13) +
                           '<span>رابط التطبيق المباشر</span></a>'
                         : '') +
-                      '<button type="button" class="mini-action-link copy-small-btn" data-copy-text="' +
-                      escapeHtml(mainHref) +
-                      '" style="height:36px;padding:0 12px;">' +
-                      icon('copy', 13) +
-                      '<span>نسخ رابط السلة</span></button>' +
+                      (mainHref
+                        ? '<button type="button" class="mini-action-link copy-small-btn" data-copy-text="' +
+                          escapeHtml(mainHref) +
+                          '" style="height:36px;padding:0 12px;">' +
+                          icon('copy', 13) +
+                          '<span>نسخ رابط السلة</span></button>'
+                        : '') +
                       '</div>' +
                       (cartLinkState.unresolvedItems && cartLinkState.unresolvedItems.length > 0
                         ? '<div style="font-size:11px;color:#854d0e;">منتجات مخصصة بدون رابط شي إن مباشر: ' +
@@ -9254,7 +10602,7 @@
               (upState.uploading ? icon('loader', 15) : icon('upload', 15)) +
               '<span>' + (upState.uploading ? 'جاري الرفع إلى R2...' : 'رفع صورة من الجهاز (R2)') + '</span></label>' +
               '<input id="ap-image-url" type="url" dir="ltr" class="field-input font-latin" style="flex:1;min-width:200px;" value="' + escapeHtml(activeImgPreview) + '" placeholder="https://..." />' +
-              (activeImgPreview ? '<img src="' + escapeHtml(activeImgPreview) + '" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid #d8d8d0;" />' : '') +
+              (safeImgUrl(activeImgPreview) ? '<img src="' + escapeHtml(safeImgUrl(activeImgPreview)) + '" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid #d8d8d0;" />' : '') +
               '</div>' +
               (upState.error ? '<p style="margin:0;font-size:12px;color:#b91c1c;">' + escapeHtml(upState.error) + '</p>' : '') +
               '</div>' +
@@ -9325,6 +10673,145 @@
               });
               tabBody += '</div>';
             }
+          } else if (state.adminTab === 'wallets') {
+            var orderPhoneByUid = {};
+            (state.adminOrders || []).forEach(function (o) {
+              var oUid = String(o.ownerId || o.userId || '').trim();
+              if (oUid && !orderPhoneByUid[oUid]) {
+                orderPhoneByUid[oUid] = {
+                  phone: o.phone || '',
+                  customerName: o.customerName || '',
+                  lastOrderId: o.orderId || '',
+                };
+              }
+            });
+
+            var usersSearchQ = String(state.adminUsersSearch || '').trim().toLowerCase();
+            var filteredUsers = (state.adminUsers || []).filter(function (u) {
+              if (!usersSearchQ) return true;
+              var extra = orderPhoneByUid[u.uid] || {};
+              var hay = [
+                u.displayName,
+                u.uid,
+                u.referralCode,
+                extra.phone,
+                extra.customerName,
+                extra.lastOrderId,
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+              return hay.indexOf(usersSearchQ) !== -1;
+            });
+
+            tabBody +=
+              '<form id="admin-wallet-credit-form" class="cart-card" style="padding:16px;display:flex;flex-direction:column;gap:12px;">' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<h3 style="margin:0;font-size:14.5px;font-weight:700;">إضافة رصيد أو تعويض مباشر لمحفظة مستخدم</h3>' +
+              '<span style="font-size:11px;color:#5e5e58;">يُضاف مباشرة إلى رصيد المحفظة مع تسجيل السبب</span>' +
+              '</div>' +
+              (state.adminWalletMsg
+                ? '<div class="' +
+                  (state.adminWalletMsg.type === 'success' ? 'alert-success' : 'alert-error') +
+                  '">' +
+                  escapeHtml(state.adminWalletMsg.text) +
+                  '</div>'
+                : '') +
+              '<div class="field-grid-2">' +
+              '<div class="field-group"><label for="aw-target-uid" class="field-label">معرّف المستخدم (UID) أو كود الدعوة (FN...)</label>' +
+              '<input id="aw-target-uid" type="text" required dir="ltr" class="field-input font-latin" value="' +
+              escapeHtml(state.adminWalletTargetUid || '') +
+              '" placeholder="اختر مستخدماً من القائمة أدناه أو ألصق UID / FN..." /></div>' +
+              '<div class="field-group"><label for="aw-kind" class="field-label">نوع العملية</label>' +
+              '<select id="aw-kind" class="field-select">' +
+              '<option value="compensation">تعويض تلف / ضياع / إرجاع منتج</option>' +
+              '<option value="admin_topup">إضافة رصيد عادي للمحفظة</option>' +
+              '</select></div></div>' +
+              '<div class="field-grid-2">' +
+              '<div class="field-group"><label for="aw-amount" class="field-label">المبلغ بالدينار العراقي (د.ع)</label>' +
+              '<input id="aw-amount" type="number" min="250" max="5000000" step="250" required dir="ltr" class="field-input font-latin tabular-nums" placeholder="25000" /></div>' +
+              '<div class="field-group"><label for="aw-order-id" class="field-label">رقم الطلب المرتبط (اختياري)</label>' +
+              '<input id="aw-order-id" type="text" dir="ltr" maxlength="32" class="field-input font-latin" value="' +
+              escapeHtml(state.adminWalletOrderId || '') +
+              '" placeholder="FN..." /></div></div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+              '<button type="button" class="mini-action-link" data-wallet-reason-preset="تعويض مباشر عن منتج تالف أو مفقود أثناء الشحن (خلال 48 ساعة)">تعويض تلف/ضياع شحن</button>' +
+              '<button type="button" class="mini-action-link" data-wallet-reason-preset="تعويض عن إرجاع قطعة غير مطابقة للطلب المثبت">تعويض إرجاع منتج</button>' +
+              '<button type="button" class="mini-action-link" data-wallet-reason-preset="إضافة رصيد إلى المحفظة من إدارة متجر فندر">إضافة رصيد عادي</button>' +
+              '</div>' +
+              '<div class="field-group"><label for="aw-reason" class="field-label">سبب الإضافة / التعويض</label>' +
+              '<input id="aw-reason" type="text" required minlength="2" maxlength="240" class="field-input" placeholder="مثال: تعويض سعر القطعة التالفة في الطلب #..." /></div>' +
+              '<button type="submit" class="primary-cta" style="width:100%;"' +
+              (state.adminWalletSaving ? ' disabled' : '') +
+              '>' +
+              (state.adminWalletSaving ? icon('loader', 16) : icon('wallet', 16)) +
+              '<span>' +
+              (state.adminWalletSaving ? 'جاري إضافة الرصيد للمحفظة...' : 'إضافة الرصيد إلى محفظة المستخدم الآن') +
+              '</span></button></form>';
+
+            tabBody +=
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<input id="admin-users-search" type="search" class="field-input" style="flex:1;min-width:220px;height:38px;" value="' +
+              escapeHtml(state.adminUsersSearch || '') +
+              '" placeholder="ابحث بالاسم، رقم الهاتف من الطلبات، كود الدعوة، أو UID..." />' +
+              '<button type="button" id="admin-refresh-users-btn" class="secondary-cta" style="height:38px;">' +
+              icon('refresh', 14) +
+              '<span>تحديث قائمة المستخدمين</span></button></div>';
+
+            if (state.adminUsersError) {
+              tabBody += '<div class="alert-error">' + escapeHtml(state.adminUsersError) + '</div>';
+            }
+            if (state.adminUsersLoading) {
+              tabBody += '<div class="cart-card" style="padding:24px;text-align:center;">' + icon('loader', 18) + '</div>';
+            } else if (filteredUsers.length === 0) {
+              tabBody +=
+                '<div class="cart-card" style="padding:24px;text-align:center;color:#66665f;font-size:13px;">لا يوجد مستخدمون مطابقون للبحث حالياً.</div>';
+            } else {
+              tabBody += '<div style="display:flex;flex-direction:column;gap:10px;">';
+              filteredUsers.forEach(function (usr) {
+                var extra = orderPhoneByUid[usr.uid] || {};
+                var isPicked = state.adminWalletTargetUid === usr.uid;
+                tabBody +=
+                  '<div class="cart-card" style="padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:' +
+                  (isPicked ? '#0d0d0d' : '#e6e6e0') +
+                  ';background:' +
+                  (isPicked ? '#fefce8' : '#ffffff') +
+                  ';">' +
+                  '<div style="min-width:0;flex:1;">' +
+                  '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+                  '<strong style="font-size:13.5px;">' +
+                  escapeHtml(usr.displayName || extra.customerName || 'مستخدم فندر') +
+                  '</strong>' +
+                  (usr.referralCode
+                    ? '<span class="font-latin" dir="ltr" style="font-size:11px;background:#f3f3ee;padding:2px 7px;border-radius:6px;border:1px solid #e2e2da;">' +
+                      escapeHtml(usr.referralCode) +
+                      '</span>'
+                    : '') +
+                  (extra.phone
+                    ? '<span class="font-latin tabular-nums" dir="ltr" style="font-size:11px;color:#5e5e58;">' +
+                      escapeHtml(extra.phone) +
+                      '</span>'
+                    : '') +
+                  '</div>' +
+                  '<div style="font-size:11px;color:#7a7a73;margin-top:3px;" dir="ltr" class="font-latin">UID: ' +
+                  escapeHtml(usr.uid) +
+                  '</div></div>' +
+                  '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
+                  '<div style="text-align:left;" class="tabular-nums">' +
+                  '<div style="font-size:10.5px;color:#66665f;">رصيد المحفظة الحالي</div>' +
+                  '<div style="font-size:14px;font-weight:800;color:#166534;">' +
+                  escapeHtml(formatIqd(usr.walletBalanceIqd || 0)) +
+                  '</div></div>' +
+                  '<button type="button" class="' +
+                  (isPicked ? 'primary-cta' : 'secondary-cta') +
+                  '" data-pick-wallet-uid="' +
+                  escapeHtml(usr.uid) +
+                  '" style="height:36px;padding:0 12px;font-size:12px;">' +
+                  (isPicked ? 'محدد للشحن' : 'اختيار للشحن') +
+                  '</button></div></div>';
+              });
+              tabBody += '</div>';
+            }
           } else {
             var ss = state.storeSettings || {};
             tabBody +=
@@ -9364,6 +10851,7 @@
           els.splash.classList.add('exiting');
           setTimeout(function () {
             els.splash.classList.add('hidden');
+            scheduleWelcomePopupCheck();
           }, 300);
         }
         setTimeout(function () {
@@ -9730,12 +11218,56 @@
             closeAdminModal();
             return;
           }
+          if (target.closest('#close-policies-modal-btn')) {
+            closePoliciesModal();
+            return;
+          }
+          if (
+            target.closest('#close-welcome-modal-btn') ||
+            target.closest('#welcome-dismiss-btn')
+          ) {
+            closeWelcomeModal();
+            return;
+          }
+          if (target.closest('#welcome-guest-signin-btn')) {
+            closeWelcomeModal();
+            if (fbAuth && googleProvider) {
+              startGoogleSignIn();
+            } else {
+              openAuthModal('address');
+            }
+            return;
+          }
+          if (target.closest('#welcome-next-offer-btn')) {
+            var curIdx = SIGNED_IN_WELCOME_OFFERS.indexOf(state.welcomeOfferKey);
+            var nextIdx = (curIdx + 1) % SIGNED_IN_WELCOME_OFFERS.length;
+            state.welcomeOfferKey = SIGNED_IN_WELCOME_OFFERS[nextIdx];
+            renderWelcomeModal();
+            return;
+          }
+          var welcomeActionBtn = target.closest('[data-welcome-action]');
+          if (welcomeActionBtn) {
+            var wAct = welcomeActionBtn.getAttribute('data-welcome-action');
+            closeWelcomeModal();
+            if (wAct === 'wallet') {
+              openAuthModal('wallet');
+            } else if (wAct === 'cart') {
+              openCartDrawer();
+            } else if (wAct === 'address') {
+              openAuthModal('address');
+            } else {
+              var wCatEl = document.getElementById('catalog-heading');
+              if (wCatEl) wCatEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            return;
+          }
           var adminTabBtn = target.closest('[data-admin-tab]');
           if (adminTabBtn) {
             var nextAdminTab = adminTabBtn.getAttribute('data-admin-tab') || 'orders';
             state.adminTab = nextAdminTab;
             renderAdminModal();
             if (nextAdminTab === 'orders') void loadAdminOrders();
+            else if (nextAdminTab === 'wallets') void loadAdminUsers();
             else if (nextAdminTab === 'products') void loadAdminProducts();
             else if (nextAdminTab === 'coupons') void loadAdminCoupons();
             else if (nextAdminTab === 'settings') void loadStoreSettings();
@@ -9743,6 +11275,48 @@
           }
           if (target.closest('#admin-refresh-orders-btn')) {
             void loadAdminOrders();
+            return;
+          }
+          if (target.closest('#admin-refresh-users-btn')) {
+            void loadAdminUsers();
+            return;
+          }
+          var pickWalletUserBtn = target.closest('[data-pick-wallet-uid]');
+          if (pickWalletUserBtn) {
+            state.adminWalletTargetUid = pickWalletUserBtn.getAttribute('data-pick-wallet-uid') || '';
+            state.adminWalletMsg = null;
+            renderAdminModal();
+            var awScroll =
+              els.adminModalContent &&
+              els.adminModalContent.querySelector('.modal-scroll');
+            if (awScroll) awScroll.scrollTop = 0;
+            return;
+          }
+          var openWalletCreditBtn = target.closest('[data-open-wallet-credit]');
+          if (openWalletCreditBtn) {
+            state.adminWalletTargetUid = openWalletCreditBtn.getAttribute('data-wallet-uid') || '';
+            state.adminWalletOrderId = openWalletCreditBtn.getAttribute('data-wallet-order') || '';
+            state.adminWalletMsg = null;
+            state.adminTab = 'wallets';
+            renderAdminModal();
+            void loadAdminUsers();
+            var awOrdScroll =
+              els.adminModalContent &&
+              els.adminModalContent.querySelector('.modal-scroll');
+            if (awOrdScroll) awOrdScroll.scrollTop = 0;
+            return;
+          }
+          var presetReasonBtn = target.closest('[data-wallet-reason-preset]');
+          if (presetReasonBtn) {
+            var reasonInp = document.getElementById('aw-reason');
+            if (reasonInp) {
+              var pText = presetReasonBtn.getAttribute('data-wallet-reason-preset') || '';
+              if (state.adminWalletOrderId && pText.indexOf('#') === -1) {
+                pText += ' (طلب #' + state.adminWalletOrderId + ')';
+              }
+              reasonInp.value = pText;
+              reasonInp.focus();
+            }
             return;
           }
           var confirmDepBtn = target.closest('.confirm-deposit-btn');
@@ -9997,39 +11571,45 @@
             return;
           }
           if (target.closest('#load-shared-cart-btn') && state.sharedRecord) {
-            state.cartItems = state.sharedRecord.items.map(function (it, idx) {
-              return {
+            state.cartItems = (state.sharedRecord.items || []).slice(0, 40).map(function (it, idx) {
+              return reanchorCartItem({
                 key:
                   'shared-' +
                   state.sharedRecord.shareId +
                   '-' +
                   idx +
                   '-' +
-                  it.sku,
-                productId: it.sku || 'shared-' + idx,
-                sku: it.sku,
+                  (it.sku || ''),
+                productId: it.goodsId || it.productId || it.sku || 'shared-' + idx,
+                goodsId: it.goodsId || it.productId || '',
+                sku: it.sku || '',
                 name: brandClean(it.name),
                 subBrand: 'FENDER',
-                colorName: it.colorName,
-                size: it.size,
+                colorName: it.colorName || '',
+                size: it.size || '',
                 priceUsd: it.priceUsd,
                 originalPriceUsd: it.originalPriceUsd,
                 quantity: it.quantity,
-                image: it.image,
+                image: safeImgUrl(it.image),
                 source: 'store',
-              };
+              });
             });
-            if (
-              state.sharedRecord.promoCode &&
-              Number(state.sharedRecord.promoDiscountPercent) > 0
-            ) {
-              state.appliedPromo = {
-                code: String(state.sharedRecord.promoCode),
-                percent: Math.round(Number(state.sharedRecord.promoDiscountPercent)),
-                label: 'كود سلة مشاركة',
-              };
-            } else {
-              state.appliedPromo = null;
+            state.appliedPromo = null;
+            var sharedCode = state.sharedRecord.promoCode
+              ? String(state.sharedRecord.promoCode).trim().toUpperCase().slice(0, 24)
+              : '';
+            if (sharedCode && /^[A-Z0-9_\-]{2,24}$/.test(sharedCode)) {
+              state.promoInput = sharedCode;
+              if (state.authUser) {
+                validatePromoCodeInFirestore(sharedCode)
+                  .then(function (promoObj) {
+                    state.appliedPromo = promoObj;
+                    state.promoInput = '';
+                    persistCart(state.cartItems);
+                    if (state.cartOpen) renderCartDrawer();
+                  })
+                  .catch(function () {});
+              }
             }
             persistCart(state.cartItems);
             updateHeaderCartBadge();
@@ -10045,6 +11625,19 @@
             state.checkoutAsiacellCard = t.value;
           } else if (t.id === 'promo-input') {
             state.promoInput = t.value;
+          } else if (t.id === 'admin-users-search') {
+            state.adminUsersSearch = t.value;
+            var selStart = t.selectionStart;
+            renderAdminModal();
+            var reInp = document.getElementById('admin-users-search');
+            if (reInp) {
+              reInp.focus();
+              if (typeof selStart === 'number') {
+                try {
+                  reInp.setSelectionRange(selStart, selStart);
+                } catch (err) {}
+              }
+            }
           } else if (t.id === 'ap-image-url') {
             if (
               state.adminProductImageUpload &&
@@ -10266,6 +11859,20 @@
               percent: cPct ? cPct.value : '',
               label: cLbl ? cLbl.value : '',
             });
+          } else if (form.id === 'admin-wallet-credit-form') {
+            e.preventDefault();
+            var awUid = document.getElementById('aw-target-uid');
+            var awKind = document.getElementById('aw-kind');
+            var awAmt = document.getElementById('aw-amount');
+            var awOrd = document.getElementById('aw-order-id');
+            var awRsn = document.getElementById('aw-reason');
+            void creditUserWalletByAdmin({
+              targetUserId: awUid ? awUid.value : '',
+              kind: awKind ? awKind.value : 'compensation',
+              amountIqd: awAmt ? awAmt.value : 0,
+              orderId: awOrd ? awOrd.value : '',
+              reason: awRsn ? awRsn.value : '',
+            });
           } else if (form.id === 'admin-settings-form') {
             e.preventDefault();
             var sWa = document.getElementById('as-wa');
@@ -10330,8 +11937,17 @@
         if (els.hubSupportBtn) {
           els.hubSupportBtn.addEventListener('click', openSupportModal);
         }
+        if (els.hubPoliciesBtn) {
+          els.hubPoliciesBtn.addEventListener('click', openPoliciesModal);
+        }
+        if (els.sectionPoliciesBtn) {
+          els.sectionPoliciesBtn.addEventListener('click', openPoliciesModal);
+        }
         if (els.footerSupportBtn) {
           els.footerSupportBtn.addEventListener('click', openSupportModal);
+        }
+        if (els.footerPoliciesBtn) {
+          els.footerPoliciesBtn.addEventListener('click', openPoliciesModal);
         }
         if (els.hubAdminBtn) {
           els.hubAdminBtn.addEventListener('click', function () {
@@ -10363,6 +11979,16 @@
             if (e.target === els.supportModal) closeSupportModal();
           });
         }
+        if (els.policiesModal) {
+          els.policiesModal.addEventListener('click', function (e) {
+            if (e.target === els.policiesModal) closePoliciesModal();
+          });
+        }
+        if (els.welcomeModal) {
+          els.welcomeModal.addEventListener('click', function (e) {
+            if (e.target === els.welcomeModal) closeWelcomeModal();
+          });
+        }
         if (els.adminModal) {
           els.adminModal.addEventListener('click', function (e) {
             if (e.target === els.adminModal) closeAdminModal();
@@ -10378,8 +12004,12 @@
           if (e.key !== 'Escape') return;
           if (els.lightboxModal && !els.lightboxModal.classList.contains('hidden'))
             closeLightbox();
+          else if (els.welcomeModal && !els.welcomeModal.classList.contains('hidden'))
+            closeWelcomeModal();
           else if (els.supportModal && !els.supportModal.classList.contains('hidden'))
             closeSupportModal();
+          else if (els.policiesModal && !els.policiesModal.classList.contains('hidden'))
+            closePoliciesModal();
           else if (els.adminModal && !els.adminModal.classList.contains('hidden'))
             closeAdminModal();
           else if (!els.sharedCartModal.classList.contains('hidden'))
@@ -10433,6 +12063,34 @@
               // Stay silently in self-contained static mode
             });
         }
+
+        // Anti-cloning / anti-scraping browser deterrence (keeps form inputs/copy buttons working)
+        document.addEventListener('contextmenu', function (e) {
+          var t = e.target;
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+            return;
+          }
+          e.preventDefault();
+        });
+
+        document.addEventListener('dragstart', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'IMG') {
+            e.preventDefault();
+          }
+        });
+
+        window.addEventListener('keydown', function (e) {
+          var k = String(e.key || '').toUpperCase();
+          var mod = e.ctrlKey || e.metaKey;
+          if (
+            k === 'F12' ||
+            (mod && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')) ||
+            (mod && (k === 'U' || k === 'S'))
+          ) {
+            e.preventDefault();
+          }
+        });
       })();
     </script>
   </body>
