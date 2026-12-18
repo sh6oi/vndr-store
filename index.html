@@ -3604,21 +3604,19 @@
       (function () {
         'use strict';
 
-        // Domain-lock anti-cloning safeguard
+        // Domain-lock anti-cloning safeguard (strictly locked to vndr-store.onrender.com & workspace preview)
         (function () {
           try {
             var proto = String(window.location.protocol || '').toLowerCase();
             var host = String(window.location.hostname || '').toLowerCase();
-            var isLocal = !host || host === 'localhost' || host === '127.0.0.1';
+            var isHttp = proto === 'https:' || proto === 'http:';
+            var isLocal = host === 'localhost' || host === '127.0.0.1';
             var isAuthorizedHost =
-              isLocal ||
-              proto === 'file:' ||
-              /\.run\.app$/i.test(host) ||
-              /\.github\.io$/i.test(host) ||
-              /\.web\.app$/i.test(host) ||
-              /\.firebaseapp\.com$/i.test(host) ||
-              /(^|\.)fender\.iq$/i.test(host) ||
-              /(^|\.)vndr\.iq$/i.test(host);
+              isHttp &&
+              (host === 'vndr-store.onrender.com' ||
+                host === 'ais-dev-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app' ||
+                host === 'ais-pre-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app' ||
+                isLocal);
             if (!isAuthorizedHost) {
               document.documentElement.innerHTML =
                 '<head><meta charset="UTF-8"><title>متجر فندر — وصول غير مصرح به</title></head>' +

@@ -110,26 +110,22 @@ function createRateLimiter(bucketName: string, maxRequests: number, windowMs: nu
   };
 }
 
+const ALLOWED_APP_HOSTS = new Set([
+  'vndr-store.onrender.com',
+  'ais-dev-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app',
+  'ais-pre-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app',
+  'localhost',
+  '127.0.0.1',
+]);
+
 function isAllowedBrowserOrigin(req: Request): boolean {
   const rawOrigin = req.headers.origin;
   if (!rawOrigin) return true;
   try {
     const parsed = new URL(rawOrigin);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    const reqHost = String(req.get('x-forwarded-host') || req.get('host') || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
-    if (reqHost && parsed.host.toLowerCase() === reqHost) return true;
     const host = parsed.hostname.toLowerCase();
-    return (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host.endsWith('.run.app') ||
-      host.endsWith('.web.app') ||
-      host.endsWith('.firebaseapp.com') ||
-      host.endsWith('.github.io')
-    );
+    return ALLOWED_APP_HOSTS.has(host);
   } catch {
     return false;
   }
