@@ -142,6 +142,28 @@
         }
       }
 
+      @keyframes modalSheetUp {
+        0% {
+          opacity: 0;
+          transform: translateY(28px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes welcomePopIn {
+        0% {
+          opacity: 0;
+          transform: translateY(18px) scale(0.95);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
       @keyframes spin {
         to {
           transform: rotate(360deg);
@@ -271,8 +293,8 @@
         width: 100%;
         max-width: 1280px;
         margin: 0 auto;
-        padding-left: 16px;
-        padding-right: 16px;
+        padding-left: 12px;
+        padding-right: 12px;
       }
 
       @media (min-width: 640px) {
@@ -612,6 +634,14 @@
         align-items: center;
         gap: 8px;
         flex-shrink: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 1px;
+      }
+
+      .quick-actions::-webkit-scrollbar {
+        display: none;
       }
 
       .action-outline-btn {
@@ -629,6 +659,7 @@
         gap: 8px;
         cursor: pointer;
         white-space: nowrap;
+        flex-shrink: 0;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
 
@@ -638,7 +669,36 @@
       }
 
       .action-outline-btn.flex-grow-mobile {
-        flex: 1;
+        flex: 0 0 auto;
+      }
+
+      @media (max-width: 639px) {
+        .hub-inner {
+          padding-top: 12px;
+          padding-bottom: 12px;
+          gap: 10px;
+        }
+        .search-input {
+          height: 42px;
+          font-size: 12.5px;
+        }
+        .search-submit {
+          height: 42px;
+          padding: 0 16px;
+        }
+        .action-outline-btn,
+        .action-admin-btn {
+          height: 38px;
+          padding: 0 12px;
+          font-size: 12px;
+          border-radius: 10px;
+          gap: 6px;
+        }
+        .dept-tab {
+          height: 36px;
+          padding: 0 13px;
+          font-size: 12.5px;
+        }
       }
 
       @media (min-width: 768px) {
@@ -1365,19 +1425,20 @@
       .product-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        gap: 10px;
       }
 
       @media (min-width: 640px) {
         .product-grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 18px;
+          gap: 16px;
         }
       }
 
       @media (min-width: 1024px) {
         .product-grid {
           grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 18px;
         }
       }
 
@@ -1391,15 +1452,21 @@
         display: flex;
         flex-direction: column;
         background: #ffffff;
-        border: 1px solid #e6e6e0;
-        border-radius: 12px;
+        border: 1px solid rgba(13, 13, 13, 0.08);
+        border-radius: 14px;
         overflow: hidden;
-        transition: transform 0.2s ease, border-color 0.2s ease;
+        box-shadow: 0 2px 10px rgba(13, 13, 13, 0.03);
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
       }
 
       .product-card:hover {
         transform: translateY(-2px);
-        border-color: #cfcfc7;
+        border-color: rgba(13, 13, 13, 0.22);
+        box-shadow: 0 10px 26px rgba(13, 13, 13, 0.07);
+      }
+
+      .product-card:active {
+        transform: scale(0.985);
       }
 
       .product-card-btn {
@@ -1417,9 +1484,15 @@
       .product-media {
         position: relative;
         width: 100%;
-        aspect-ratio: 3 / 4;
+        aspect-ratio: 4 / 5;
         overflow: hidden;
         background: var(--surface-subtle);
+      }
+
+      @media (min-width: 640px) {
+        .product-media {
+          aspect-ratio: 3 / 4;
+        }
       }
 
       .product-img {
@@ -1427,11 +1500,11 @@
         height: 100%;
         object-fit: cover;
         display: block;
-        transition: transform 0.3s ease;
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .product-card:hover .product-img {
-        transform: scale(1.03);
+        transform: scale(1.035);
       }
 
       .product-hover-img {
@@ -1454,24 +1527,48 @@
         }
       }
 
+      .product-discount-tag {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 3;
+        background: rgba(13, 13, 13, 0.88);
+        color: #facc15;
+        border: 1px solid rgba(250, 204, 21, 0.35);
+        border-radius: 7px;
+        padding: 2px 7px;
+        font-size: 10.5px;
+        font-weight: 800;
+        line-height: 1.45;
+        letter-spacing: 0.01em;
+        backdrop-filter: blur(4px);
+      }
+
       .product-quick-plus {
         position: absolute;
-        bottom: 10px;
-        left: 10px;
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
+        bottom: 8px;
+        left: 8px;
+        z-index: 3;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
         background: rgba(13, 13, 13, 0.9);
         color: var(--gold);
+        border: 1px solid rgba(250, 204, 21, 0.32);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
         display: flex;
         align-items: center;
         justify-content: center;
-        opacity: 0.95;
-        transition: opacity 0.2s ease;
+        opacity: 0.96;
+        transition: opacity 0.2s ease, transform 0.18s ease, background-color 0.18s ease;
       }
 
       @media (min-width: 640px) {
         .product-quick-plus {
+          bottom: 10px;
+          left: 10px;
+          width: 36px;
+          height: 36px;
           opacity: 0;
         }
         .product-card:hover .product-quick-plus {
@@ -1480,27 +1577,42 @@
       }
 
       .product-body {
-        padding: 12px 14px;
+        padding: 9px 10px 11px;
         display: flex;
         flex-direction: column;
         flex: 1;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
+      }
+
+      @media (min-width: 640px) {
+        .product-body {
+          padding: 12px 14px 14px;
+          gap: 8px;
+        }
       }
 
       .product-cat-line {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 6px;
-        font-size: 11px;
-        color: #6b6b64;
+        font-size: 10.5px;
+        color: #707069;
         overflow: hidden;
+      }
+
+      @media (min-width: 640px) {
+        .product-cat-line {
+          font-size: 11px;
+        }
       }
 
       .product-cat-name {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        min-width: 0;
       }
 
       .product-discount {
@@ -1510,43 +1622,96 @@
       }
 
       .product-title {
-        margin: 4px 0 0;
-        font-size: 13.5px;
-        font-weight: 500;
+        margin: 3px 0 0;
+        font-size: 12.5px;
+        font-weight: 600;
         color: var(--ink);
-        line-height: 1.45;
+        line-height: 1.42;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
 
+      @media (min-width: 640px) {
+        .product-title {
+          margin-top: 4px;
+          font-size: 13.5px;
+          line-height: 1.48;
+        }
+      }
+
       .product-rating {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 4px;
-        font-size: 11px;
+        gap: 3px;
+        font-size: 10.5px;
         color: #66665f;
+        flex-shrink: 0;
+      }
+
+      .product-price-block {
+        padding-top: 4px;
+        border-top: 1px solid #f2f2ec;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
       }
 
       .product-price-row {
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 4px;
+        gap: 5px 8px;
       }
 
       .product-sale-iqd {
-        font-size: 15.5px;
-        font-weight: 700;
+        font-size: 14.5px;
+        font-weight: 800;
         color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+
+      @media (min-width: 640px) {
+        .product-sale-iqd {
+          font-size: 16px;
+        }
       }
 
       .product-orig-iqd {
-        font-size: 11.5px;
+        font-size: 11px;
         color: #8e8e86;
         text-decoration: line-through;
+      }
+
+      @media (max-width: 639px) {
+        .catalog-section {
+          padding-top: 16px;
+          padding-bottom: 28px;
+          gap: 14px;
+        }
+        .catalog-title {
+          font-size: 18px;
+        }
+        .catalog-meta {
+          font-size: 11px;
+          gap: 5px;
+        }
+        .sort-row {
+          width: 100%;
+        }
+        .sort-wrap {
+          flex: 1;
+        }
+        .sort-select {
+          width: 100%;
+          height: 38px;
+          font-size: 12px;
+        }
+        .back-catalog-btn {
+          height: 38px;
+          padding: 0 12px;
+        }
       }
 
       /* Load more */
@@ -1878,11 +2043,73 @@
         overflow-y: auto;
       }
 
-      /* Welcome & Rotating Entry Offers Popup */
+      /* Welcome & Rotating Entry Offers Popup — Editorial Luxury Boutique */
+      #welcome-modal.modal-backdrop {
+        align-items: center;
+        padding: 14px;
+        background: rgba(10, 10, 9, 0.74);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
       .modal-card.welcome {
-        max-width: 780px;
+        width: 100%;
+        max-width: 416px;
+        max-height: 91dvh;
         background: #ffffff;
+        border-radius: 24px;
+        border: 1px solid rgba(250, 204, 21, 0.34);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
         position: relative;
+        overflow-y: auto;
+        overflow-x: hidden;
+        animation: welcomePopIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @media (min-width: 740px) {
+        .modal-card.welcome {
+          max-width: 830px;
+          overflow: hidden;
+        }
+      }
+
+      .welcome-close-float {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 10;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(13, 13, 13, 0.68);
+        color: #ffffff;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+      }
+
+      .welcome-close-float:hover {
+        background: #0d0d0d;
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      @media (min-width: 740px) {
+        .welcome-close-float {
+          background: #f5f5f0;
+          color: #0d0d0d;
+          border-color: #e4e4dc;
+        }
+        .welcome-close-float:hover {
+          background: #0d0d0d;
+          color: #facc15;
+          border-color: #0d0d0d;
+        }
       }
 
       .welcome-split {
@@ -1891,25 +2118,41 @@
         align-items: stretch;
       }
 
-      @media (min-width: 720px) {
+      @media (min-width: 740px) {
         .welcome-split {
-          grid-template-columns: 5fr 6fr;
+          grid-template-columns: 5fr 6.2fr;
         }
       }
 
       .welcome-visual {
         position: relative;
-        min-height: 210px;
-        background: #141412;
+        min-height: 196px;
+        background: linear-gradient(145deg, #121210 0%, #1d1b14 100%);
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        justify-content: flex-end;
+        justify-content: space-between;
       }
 
-      @media (min-width: 720px) {
+      @media (min-width: 740px) {
         .welcome-visual {
-          min-height: 410px;
+          min-height: 446px;
+        }
+      }
+
+      .welcome-visual::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-bottom: 2px solid rgba(250, 204, 21, 0.45);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      @media (min-width: 740px) {
+        .welcome-visual::after {
+          border-bottom: 0;
+          border-left: 1px solid rgba(250, 204, 21, 0.28);
         }
       }
 
@@ -1920,84 +2163,126 @@
         height: 100%;
         object-fit: cover;
         display: block;
+        transform: scale(1.02);
       }
 
-      .welcome-mosaic {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-        gap: 3px;
-        background: #1f1f1c;
-      }
-
-      .welcome-mosaic-cell {
+      .welcome-visual-top-brand {
         position: relative;
-        overflow: hidden;
-        background: #232320;
+        z-index: 2;
+        padding: 14px 16px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
       }
 
-      .welcome-mosaic-cell img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
+      .welcome-brand-chip {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--gold);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      }
+
+      .welcome-brand-text {
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffffff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
       }
 
       .welcome-visual-scrim {
         position: relative;
         z-index: 2;
-        padding: 20px 18px 16px;
-        background: linear-gradient(180deg, rgba(13, 13, 13, 0) 0%, rgba(13, 13, 13, 0.72) 48%, rgba(13, 13, 13, 0.94) 100%);
+        padding: 34px 16px 16px;
+        background: linear-gradient(180deg, rgba(13, 13, 13, 0) 0%, rgba(13, 13, 13, 0.65) 45%, rgba(13, 13, 13, 0.94) 100%);
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      @media (min-width: 740px) {
+        .welcome-visual-scrim {
+          padding: 46px 22px 22px;
+          gap: 6px;
+        }
+      }
+
+      .welcome-hero-stat {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        line-height: 1;
+      }
+
+      .welcome-hero-num {
+        font-size: clamp(30px, 5vw, 42px);
+        font-weight: 800;
+        color: var(--gold);
+        letter-spacing: -0.02em;
+      }
+
+      .welcome-hero-unit {
+        font-size: 12.5px;
+        font-weight: 700;
         color: #ffffff;
       }
 
       .welcome-visual-kicker {
         font-size: 11px;
         font-weight: 700;
-        color: #facc15;
-        margin-bottom: 4px;
+        color: #fde047;
       }
 
       .welcome-visual-caption {
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.5;
-        color: #f7f7f4;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.55;
+        color: #ecece6;
       }
 
       .welcome-body {
-        padding: 20px;
+        padding: 18px 16px 16px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 16px;
+        gap: 14px;
         background: #ffffff;
       }
 
-      @media (min-width: 720px) {
+      @media (min-width: 740px) {
         .welcome-body {
-          padding: 26px 28px;
+          padding: 28px 28px 24px;
+          gap: 16px;
         }
       }
 
-      .welcome-top-row {
+      .welcome-kicker-line {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-
-      .welcome-kicker {
-        font-size: 12px;
+        gap: 7px;
+        font-size: 11.5px;
         font-weight: 700;
         color: #854d0e;
       }
 
+      .welcome-kicker-bar {
+        width: 18px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--gold-hover);
+        display: inline-block;
+      }
+
       .welcome-title {
         margin: 8px 0 0;
-        font-size: clamp(19px, 2.3vw, 23px);
+        font-size: clamp(18px, 2.5vw, 22px);
         font-weight: 800;
         line-height: 1.38;
         color: #0d0d0d;
@@ -2005,17 +2290,59 @@
       }
 
       .welcome-sub {
-        margin: 8px 0 0;
-        font-size: 13px;
-        line-height: 1.72;
-        color: #4a4a44;
+        margin: 6px 0 0;
+        font-size: 12.5px;
+        line-height: 1.68;
+        color: #52524b;
+      }
+
+      .welcome-metrics-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .welcome-metric-box {
+        background: #fafaf6;
+        border: 1px solid #e7e7df;
+        border-radius: 13px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .welcome-metric-box.is-dark {
+        background: #0d0d0d;
+        border-color: #242420;
+        color: #ffffff;
+      }
+
+      .welcome-metric-val {
+        font-size: 17px;
+        font-weight: 800;
+        color: #0d0d0d;
+      }
+
+      .welcome-metric-box.is-dark .welcome-metric-val {
+        color: var(--gold);
+      }
+
+      .welcome-metric-lbl {
+        font-size: 11px;
+        font-weight: 600;
+        color: #5e5e57;
+      }
+
+      .welcome-metric-box.is-dark .welcome-metric-lbl {
+        color: #d4d4cc;
       }
 
       .welcome-perks-card {
         background: #fafaf6;
-        border: 1px solid #e6e6de;
-        border-radius: 12px;
-        padding: 13px 14px;
+        border: 1px solid #ecece4;
+        border-radius: 14px;
+        padding: 11px 13px;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -2025,28 +2352,116 @@
         display: flex;
         align-items: flex-start;
         gap: 9px;
-        font-size: 12.5px;
-        line-height: 1.55;
+        font-size: 12px;
+        line-height: 1.52;
         color: #1c1c1a;
       }
 
       .welcome-perk-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: #f0fdf4;
         color: #166534;
         display: inline-flex;
-        margin-top: 2px;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
+        margin-top: 1px;
       }
 
-      .welcome-code-row {
+      .welcome-vip-ticket {
+        background: linear-gradient(135deg, #0d0d0d 0%, #1c1b15 100%);
+        border: 1px solid rgba(250, 204, 21, 0.42);
+        border-radius: 15px;
+        padding: 13px 14px;
+        color: #ffffff;
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .welcome-ticket-top {
+        display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        background: #fefce8;
-        border: 1px solid #fde047;
+        flex-wrap: wrap;
+      }
+
+      .welcome-ticket-code {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--gold);
+      }
+
+      .welcome-ticket-btns {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .welcome-ticket-btn {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: transform 0.14s ease, opacity 0.14s ease;
+      }
+
+      .welcome-ticket-btn:active {
+        transform: scale(0.97);
+      }
+
+      .welcome-mini-picks {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .welcome-mini-pick {
+        border: 1px solid #e6e6de;
         border-radius: 12px;
-        padding: 11px 14px;
+        background: #fafaf7;
+        overflow: hidden;
+        padding: 0;
+        text-align: right;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        transition: border-color 0.16s ease, transform 0.16s ease;
+      }
+
+      .welcome-mini-pick:hover {
+        border-color: var(--ink);
+        transform: translateY(-2px);
+      }
+
+      .welcome-mini-pick img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        display: block;
+        background: #ecece6;
+      }
+
+      .welcome-mini-pick-price {
+        padding: 5px 6px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #0d0d0d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .welcome-actions {
@@ -2073,6 +2488,67 @@
         color: #66665f;
       }
 
+      .welcome-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .welcome-dot-btn {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: #d8d8cf;
+        cursor: pointer;
+        transition: width 0.2s ease, background-color 0.2s ease;
+      }
+
+      .welcome-dot-btn.active {
+        width: 24px;
+        background: #0d0d0d;
+      }
+
+      /* Product Detail Modal — Mobile-First Native Sheet & Desktop Split */
+      #product-modal .modal-card {
+        max-height: 95dvh;
+        border-radius: 22px 22px 0 0;
+        animation: modalSheetUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @media (min-width: 640px) {
+        #product-modal .modal-card {
+          max-height: 91vh;
+          border-radius: 20px;
+        }
+      }
+
+      #product-modal .modal-scroll {
+        padding: 0 !important;
+      }
+
+      .sheet-grab-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 8px 0 2px;
+        background: #ffffff;
+        flex-shrink: 0;
+      }
+
+      .sheet-grab-bar {
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: #d8d8d0;
+      }
+
+      @media (min-width: 640px) {
+        .sheet-grab-wrap {
+          display: none;
+        }
+      }
+
       .detail-grid {
         display: grid;
         grid-template-columns: 1fr;
@@ -2085,20 +2561,35 @@
       }
 
       .detail-gallery {
-        background: var(--surface-muted);
-        padding: 16px;
+        background: #f4f4ef;
+        padding: 0 0 12px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
+      }
+
+      @media (min-width: 768px) {
+        .detail-gallery {
+          padding: 18px;
+          gap: 12px;
+        }
       }
 
       .detail-main-img-box {
         position: relative;
         width: 100%;
-        aspect-ratio: 3 / 4;
-        border-radius: 12px;
+        aspect-ratio: 1 / 1;
+        max-height: 44dvh;
         overflow: hidden;
         background: #ecece6;
+      }
+
+      @media (min-width: 768px) {
+        .detail-main-img-box {
+          aspect-ratio: 3 / 4;
+          max-height: none;
+          border-radius: 14px;
+        }
       }
 
       .detail-main-img {
@@ -2106,6 +2597,71 @@
         height: 100%;
         object-fit: cover;
         display: block;
+        cursor: zoom-in;
+      }
+
+      .detail-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(13, 13, 13, 0.62);
+        color: #ffffff;
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.16s ease;
+      }
+
+      .detail-nav-btn:hover {
+        background: #0d0d0d;
+        color: var(--gold);
+      }
+
+      .detail-nav-btn.prev {
+        right: 10px;
+      }
+
+      .detail-nav-btn.next {
+        left: 10px;
+      }
+
+      .detail-img-counter {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        z-index: 4;
+        padding: 3px 9px;
+        border-radius: 8px;
+        background: rgba(13, 13, 13, 0.72);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        backdrop-filter: blur(6px);
+      }
+
+      .detail-zoom-btn {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        z-index: 4;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(13, 13, 13, 0.68);
+        color: #ffffff;
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
       }
 
       .detail-thumbs {
@@ -2113,20 +2669,34 @@
         align-items: center;
         gap: 8px;
         overflow-x: auto;
-        padding-bottom: 4px;
+        padding: 0 12px 2px;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+      }
+
+      .detail-thumbs::-webkit-scrollbar {
+        display: none;
+      }
+
+      @media (min-width: 768px) {
+        .detail-thumbs {
+          padding: 0 0 4px;
+        }
       }
 
       .detail-thumb-btn {
-        width: 56px;
-        height: 74px;
+        width: 54px;
+        height: 64px;
         padding: 0;
-        border-radius: 8px;
+        border-radius: 10px;
         overflow: hidden;
         border: 2px solid transparent;
-        opacity: 0.75;
+        opacity: 0.72;
         cursor: pointer;
         flex-shrink: 0;
-        background: transparent;
+        scroll-snap-align: start;
+        background: #ffffff;
+        transition: border-color 0.16s ease, opacity 0.16s ease;
       }
 
       .detail-thumb-btn.active {
@@ -2142,21 +2712,58 @@
       }
 
       .detail-info {
-        padding: 20px;
+        padding: 16px 14px 22px;
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        gap: 16px;
       }
 
       @media (min-width: 640px) {
         .detail-info {
           padding: 24px;
+          gap: 18px;
+        }
+      }
+
+      .detail-title {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 800;
+        line-height: 1.48;
+        color: var(--ink);
+      }
+
+      @media (min-width: 640px) {
+        .detail-title {
+          font-size: 20px;
+          line-height: 1.42;
         }
       }
 
       .detail-price-box {
-        padding-bottom: 16px;
-        border-bottom: 1px solid #ecece6;
+        padding: 13px 14px;
+        border-radius: 14px;
+        background: #fafaf6;
+        border: 1px solid #eaeae2;
+      }
+
+      .detail-assure-row {
+        margin-top: 10px;
+        padding-top: 9px;
+        border-top: 1px solid #ecece4;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #166534;
+      }
+
+      .detail-assure-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
       }
 
       .variant-chip-list {
@@ -2165,19 +2772,33 @@
         gap: 8px;
       }
 
+      @media (max-width: 639px) {
+        .variant-chip-list.is-colors {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding-bottom: 4px;
+          scrollbar-width: none;
+        }
+        .variant-chip-list.is-colors::-webkit-scrollbar {
+          display: none;
+        }
+      }
+
       .color-chip {
         height: 44px;
         padding: 0 12px 0 6px;
         border-radius: 12px;
-        border: 1px solid #dcdcd4;
+        border: 1.5px solid #dcdcd4;
         background: #ffffff;
         color: #2a2a27;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 8px;
         cursor: pointer;
+        flex-shrink: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
       }
 
       .color-chip:hover {
@@ -2191,8 +2812,8 @@
       }
 
       .color-swatch-img {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         border-radius: 8px;
         object-fit: cover;
         border: 1px solid rgba(0, 0, 0, 0.1);
@@ -2200,16 +2821,17 @@
       }
 
       .size-chip {
-        min-width: 48px;
-        height: 40px;
+        min-width: 50px;
+        height: 42px;
         padding: 0 14px;
-        border-radius: 8px;
-        border: 1px solid #dcdcd4;
+        border-radius: 10px;
+        border: 1.5px solid #dcdcd4;
         background: #f9f9f6;
         color: var(--ink);
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 12.5px;
+        font-weight: 700;
         cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
       }
 
       .size-chip:hover:not(:disabled) {
@@ -2242,14 +2864,14 @@
         display: inline-flex;
         align-items: center;
         border: 1px solid var(--border-strong);
-        border-radius: 8px;
+        border-radius: 10px;
         background: #f9f9f6;
         overflow: hidden;
       }
 
       .stepper-btn {
-        width: 38px;
-        height: 38px;
+        width: 40px;
+        height: 40px;
         border: 0;
         background: transparent;
         color: var(--ink);
@@ -2283,11 +2905,15 @@
         gap: 8px;
         cursor: pointer;
         white-space: nowrap;
-        transition: background-color 0.15s ease;
+        transition: background-color 0.15s ease, transform 0.14s ease;
       }
 
       .primary-cta:hover {
         background: var(--gold-hover);
+      }
+
+      .primary-cta:active:not(:disabled) {
+        transform: scale(0.985);
       }
 
       .primary-cta:disabled {
@@ -2315,19 +2941,45 @@
         gap: 8px;
         cursor: pointer;
         white-space: nowrap;
+        transition: background-color 0.15s ease, transform 0.14s ease;
       }
 
       .secondary-cta:hover {
         background: #f5f5f0;
       }
 
+      .secondary-cta:active {
+        transform: scale(0.985);
+      }
+
       .mobile-sticky-cta {
         display: flex;
-        padding: 12px 16px;
+        align-items: center;
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
         background: #ffffff;
         border-top: 1px solid #e6e6e0;
+        box-shadow: 0 -8px 24px rgba(13, 13, 13, 0.06);
         gap: 10px;
         flex-shrink: 0;
+      }
+
+      .mobile-sticky-price {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        min-width: 82px;
+      }
+
+      .mobile-sticky-price-lbl {
+        font-size: 10.5px;
+        color: #6b6b64;
+        font-weight: 600;
+      }
+
+      .mobile-sticky-price-val {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--ink);
       }
 
       .desktop-cta-row {
@@ -3133,7 +3785,9 @@
         }
         .animate-fender-progress,
         .animate-fender-rise,
-        .animate-fender-fade {
+        .animate-fender-fade,
+        .modal-card.welcome,
+        #product-modal .modal-card {
           animation: none !important;
           transform: none !important;
           opacity: 1 !important;
@@ -3977,6 +4631,20 @@
           );
         }
 
+        function isValidFirestoreReceiptId(id) {
+          return typeof id === 'string' && /^RC[A-Z0-9]{6,48}$/.test(id.trim());
+        }
+
+        function parseFirestoreReceiptId(url) {
+          if (typeof url !== 'string') return '';
+          var m = url.trim().match(/^receipt:\/\/(RC[A-Z0-9]{6,48})$/);
+          return m ? m[1] : '';
+        }
+
+        function isValidReceiptProofUrl(url) {
+          return isValidR2ReceiptUrl(url) || Boolean(parseFirestoreReceiptId(url));
+        }
+
         function safeSheinHref(url) {
           if (typeof url !== 'string') return '';
           var trimmed = url.trim();
@@ -4156,7 +4824,7 @@
                 var outType = 'image/webp';
                 canvas.toBlob(
                   function (blob) {
-                    if (blob && blob.size > 0) {
+                    if (blob && blob.size > 0 && blob.type === 'image/webp') {
                       var cleanName =
                         String(file.name || 'image').replace(/\.[^.]+$/, '') + '.webp';
                       resolve(new File([blob], cleanName, { type: outType }));
@@ -4188,6 +4856,224 @@
               reject(new Error('تعذر قراءة ملف الصورة المختار.'));
             };
             img.src = objUrl;
+          });
+        }
+
+        var receiptBlobUrlCache = new Map();
+        var receiptBlobLoadPromises = new Map();
+
+        function detectImageBytesMime(bytes) {
+          if (!bytes || bytes.length < 12) return null;
+          if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+            return 'image/jpeg';
+          }
+          if (
+            bytes[0] === 0x89 &&
+            bytes[1] === 0x50 &&
+            bytes[2] === 0x4e &&
+            bytes[3] === 0x47 &&
+            bytes[4] === 0x0d &&
+            bytes[5] === 0x0a &&
+            bytes[6] === 0x1a &&
+            bytes[7] === 0x0a
+          ) {
+            return 'image/png';
+          }
+          if (
+            bytes[0] === 0x52 &&
+            bytes[1] === 0x49 &&
+            bytes[2] === 0x46 &&
+            bytes[3] === 0x46 &&
+            bytes[8] === 0x57 &&
+            bytes[9] === 0x45 &&
+            bytes[10] === 0x42 &&
+            bytes[11] === 0x50
+          ) {
+            return 'image/webp';
+          }
+          return null;
+        }
+
+        function uint8ToBase64(bytes) {
+          var chunk = 0x8000;
+          var parts = [];
+          for (var i = 0; i < bytes.length; i += chunk) {
+            parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)));
+          }
+          return btoa(parts.join(''));
+        }
+
+        function base64ToVerifiedBlobUrl(base64Str) {
+          if (typeof base64Str !== 'string') return '';
+          var clean = base64Str.trim();
+          if (clean.length < 100 || clean.length > 220000 || !/^[A-Za-z0-9+/=]+$/.test(clean)) {
+            return '';
+          }
+          try {
+            var binary = atob(clean);
+            var len = binary.length;
+            var bytes = new Uint8Array(len);
+            for (var i = 0; i < len; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            var detectedMime = detectImageBytesMime(bytes);
+            if (!detectedMime) return '';
+            var blob = new Blob([bytes], { type: detectedMime });
+            return URL.createObjectURL(blob);
+          } catch (e) {
+            return '';
+          }
+        }
+
+        function compressReceiptForFirestore(file) {
+          return new Promise(function (resolve, reject) {
+            if (!file || !/^image\//i.test(file.type || '')) {
+              reject(new Error('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP).'));
+              return;
+            }
+            var img = new Image();
+            var objUrl = URL.createObjectURL(file);
+            img.onload = async function () {
+              URL.revokeObjectURL(objUrl);
+              try {
+                var natW = img.naturalWidth || img.width || 800;
+                var natH = img.naturalHeight || img.height || 800;
+                var profiles = [
+                  { maxDim: 1080, quality: 0.78 },
+                  { maxDim: 920, quality: 0.68 },
+                  { maxDim: 780, quality: 0.58 },
+                  { maxDim: 640, quality: 0.5 },
+                  { maxDim: 520, quality: 0.44 },
+                ];
+                var canvas = document.createElement('canvas');
+                var ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  reject(new Error('المتصفح لا يدعم معالجة الصورة حالياً.'));
+                  return;
+                }
+                for (var pIdx = 0; pIdx < profiles.length; pIdx++) {
+                  var prof = profiles[pIdx];
+                  var scale = Math.min(1, prof.maxDim / Math.max(natW, natH));
+                  var cw = Math.max(1, Math.round(natW * scale));
+                  var ch = Math.max(1, Math.round(natH * scale));
+                  canvas.width = cw;
+                  canvas.height = ch;
+                  ctx.imageSmoothingEnabled = true;
+                  ctx.imageSmoothingQuality = 'high';
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, cw, ch);
+                  ctx.drawImage(img, 0, 0, cw, ch);
+
+                  var blob = await new Promise(function (resBlob) {
+                    canvas.toBlob(resBlob, 'image/jpeg', prof.quality);
+                  });
+                  if (!blob || blob.size === 0) continue;
+                  var buf = await blob.arrayBuffer();
+                  var bytes = new Uint8Array(buf);
+                  var detectedMime = detectImageBytesMime(bytes);
+                  if (!detectedMime) continue;
+                  var b64 = uint8ToBase64(bytes);
+                  if (b64.length >= 100 && b64.length <= 210000) {
+                    resolve({
+                      mimeType: detectedMime,
+                      imageBase64: b64,
+                      blobUrl: URL.createObjectURL(new Blob([bytes], { type: detectedMime })),
+                    });
+                    return;
+                  }
+                }
+                reject(new Error('حجم صورة الإيصال كبير جداً. يرجى اختيار صورة أوضح وأصغر حجماً.'));
+              } catch (err) {
+                reject(new Error('تعذر معالجة صورة الإيصال. يرجى اختيار صورة أخرى.'));
+              }
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(objUrl);
+              reject(new Error('تعذر قراءة ملف الصورة المختار.'));
+            };
+            img.src = objUrl;
+          });
+        }
+
+        async function uploadReceiptToFirestoreVault(file) {
+          if (!fbDb || !state.authUser || !state.authUser.uid) {
+            throw new Error('يرجى تسجيل الدخول أولاً لرفع صورة الإيصال.');
+          }
+          var packed = await compressReceiptForFirestore(file);
+          var receiptId =
+            'RC' +
+            Date.now().toString(36).toUpperCase() +
+            Math.random().toString(36).slice(2, 8).toUpperCase();
+          var receiptPath = 'depositReceipts/' + receiptId;
+          try {
+            await setDoc(doc(fbDb, 'depositReceipts', receiptId), {
+              receiptId: receiptId,
+              ownerId: state.authUser.uid,
+              mimeType: packed.mimeType,
+              imageBase64: packed.imageBase64,
+              createdAt: serverTimestamp(),
+            });
+          } catch (err) {
+            handleFirestoreError(err, OperationType.WRITE, receiptPath);
+            throw new Error('تعذر حفظ صورة إيصال التحويل. يرجى المحاولة مرة أخرى.');
+          }
+          receiptBlobUrlCache.set(receiptId, packed.blobUrl);
+          return {
+            url: 'receipt://' + receiptId,
+            key: receiptId,
+          };
+        }
+
+        function resolveReceiptBlobUrl(receiptId) {
+          if (!isValidFirestoreReceiptId(receiptId) || !fbDb) {
+            return Promise.resolve('');
+          }
+          if (receiptBlobUrlCache.has(receiptId)) {
+            return Promise.resolve(receiptBlobUrlCache.get(receiptId));
+          }
+          if (receiptBlobLoadPromises.has(receiptId)) {
+            return receiptBlobLoadPromises.get(receiptId);
+          }
+          var receiptPath = 'depositReceipts/' + receiptId;
+          var p = getDoc(doc(fbDb, 'depositReceipts', receiptId))
+            .then(function (snap) {
+              if (!snap.exists()) return '';
+              var data = snap.data() || {};
+              var blobUrl = base64ToVerifiedBlobUrl(data.imageBase64);
+              if (blobUrl) {
+                receiptBlobUrlCache.set(receiptId, blobUrl);
+              }
+              return blobUrl;
+            })
+            .catch(function (err) {
+              handleFirestoreError(err, OperationType.GET, receiptPath);
+              return '';
+            })
+            .finally(function () {
+              receiptBlobLoadPromises.delete(receiptId);
+            });
+          receiptBlobLoadPromises.set(receiptId, p);
+          return p;
+        }
+
+        function hydrateReceiptThumbnails(container) {
+          if (!container) return;
+          var imgs = container.querySelectorAll('img[data-receipt-id]');
+          imgs.forEach(function (imgEl) {
+            var rid = imgEl.getAttribute('data-receipt-id') || '';
+            if (!isValidFirestoreReceiptId(rid)) return;
+            var cached = receiptBlobUrlCache.get(rid);
+            if (cached) {
+              imgEl.src = cached;
+              imgEl.style.opacity = '1';
+              return;
+            }
+            resolveReceiptBlobUrl(rid).then(function (blobUrl) {
+              if (blobUrl && imgEl.isConnected) {
+                imgEl.src = blobUrl;
+                imgEl.style.opacity = '1';
+              }
+            });
           });
         }
 
@@ -5199,29 +6085,50 @@
           if (!state.authUser) {
             throw new Error('يرجى تسجيل الدخول أولاً لرفع الصورة.');
           }
+          var cleanPurpose = purpose === 'product' ? 'product' : 'receipt';
           var compressed = await compressImageForR2(file);
           var idToken = await state.authUser.getIdToken();
           var formData = new FormData();
-          formData.append('purpose', purpose === 'product' ? 'product' : 'receipt');
+          formData.append('purpose', cleanPurpose);
           formData.append('file', compressed);
 
-          var res = await fetch('./api/r2/upload', {
-            method: 'POST',
-            headers: {
-              Authorization: 'Bearer ' + idToken,
-            },
-            body: formData,
-          });
-          var data = {};
           try {
-            data = await res.json();
-          } catch (e) {}
-          if (!res.ok || !data || !data.url) {
+            var res = await fetch('./api/r2/upload', {
+              method: 'POST',
+              headers: {
+                Authorization: 'Bearer ' + idToken,
+              },
+              body: formData,
+            });
+            var data = {};
+            try {
+              data = await res.json();
+            } catch (e) {}
+
+            if (res.ok && data && data.url) {
+              return { url: String(data.url), key: String(data.key || '') };
+            }
+
+            var canUseReceiptVault =
+              cleanPurpose === 'receipt' &&
+              (res.status === 503 ||
+                res.status === 502 ||
+                (data &&
+                  (data.code === 'R2_NOT_CONFIGURED' || data.code === 'R2_UNAVAILABLE')));
+
+            if (canUseReceiptVault) {
+              return await uploadReceiptToFirestoreVault(file);
+            }
+
             throw new Error(
-              (data && data.error) || 'تعذر رفع الصورة. تأكد من تشغيل الخادم وإعداد R2.'
+              (data && data.error) || 'تعذر رفع الصورة. يرجى المحاولة مرة أخرى.'
             );
+          } catch (err) {
+            if (cleanPurpose === 'receipt' && err && err.name === 'TypeError') {
+              return await uploadReceiptToFirestoreVault(file);
+            }
+            throw err;
           }
-          return { url: String(data.url), key: String(data.key || '') };
         }
 
         async function deleteImageFromR2(key) {
@@ -5639,7 +6546,7 @@
               renderCartDrawer();
               return;
             }
-            if (!isValidR2ReceiptUrl(state.receiptUploadState.url)) {
+            if (!isValidReceiptProofUrl(state.receiptUploadState.url)) {
               state.placingOrder = false;
               state.orderActionError =
                 'يرجى رفع صورة إيصال تحويل العربون (' + getPaymentMethodLabel(method) + ') عبر زر الرفع أولاً قبل تثبيت الطلب.';
@@ -7382,8 +8289,13 @@
                     '</div>') +
                 (isSoldOut
                   ? '<span class="sold-out-ribbon">نفذت الكمية</span>'
-                  : '<span aria-hidden="true" class="product-quick-plus">' +
-                    icon('plus', 16) +
+                  : (product.discountPercent > 0
+                      ? '<span class="product-discount-tag tabular-nums">-' +
+                        Number(product.discountPercent) +
+                        '%</span>'
+                      : '') +
+                    '<span aria-hidden="true" class="product-quick-plus">' +
+                    icon('plus', 15) +
                     '</span>') +
                 '</div>' +
                 '<div class="product-body">' +
@@ -7392,30 +8304,19 @@
                 '<span class="product-cat-name">' +
                 escapeHtml(cleanCat) +
                 '</span>' +
-                (product.discountPercent > 0
-                  ? '<span aria-hidden="true">·</span><span class="product-discount tabular-nums">-' +
-                    Number(product.discountPercent) +
-                    '%</span>'
+                (product.rating > 0
+                  ? '<span class="product-rating tabular-nums">' +
+                    icon('star', 11) +
+                    '<span style="font-weight:700;color:#0d0d0d;">' +
+                    Number(product.rating).toFixed(1) +
+                    '</span></span>'
                   : '') +
                 '</div>' +
                 '<h3 class="product-title">' +
                 escapeHtml(cleanName) +
                 '</h3>' +
                 '</div>' +
-                '<div>' +
-                (product.rating > 0
-                  ? '<div class="product-rating tabular-nums">' +
-                    icon('star', 12) +
-                    '<span style="font-weight:600;color:#0d0d0d;">' +
-                    Number(product.rating).toFixed(1) +
-                    '</span>' +
-                    (product.reviewCount > 0
-                      ? '<span>(' +
-                        Number(product.reviewCount).toLocaleString('en-US') +
-                        ')</span>'
-                      : '') +
-                    '</div>'
-                  : '') +
+                '<div class="product-price-block">' +
                 '<div class="product-price-row">' +
                 '<span class="product-sale-iqd tabular-nums">' +
                 escapeHtml(formatIqd(saleIqd)) +
@@ -7935,7 +8836,7 @@
               detail.colors.length +
               ' ' +
               (detail.colors.length === 1 ? 'خيار' : 'خيارات') +
-              '</span></div><div class="variant-chip-list">';
+              '</span></div><div class="variant-chip-list is-colors">';
             detail.colors.forEach(function (c, idx) {
               var isSel =
                 (c.goodsId === state.activeGoodsId &&
@@ -8055,20 +8956,24 @@
                 escapeHtml(formatIqd(lineIqd)) +
                 '</span>';
 
+          var mobileCtaText = isSoldOut
+            ? icon('x', 16) + '<span>نفذت الكمية</span>'
+            : state.detailJustAdded
+              ? icon('check', 16) + '<span>تمت الإضافة</span>'
+              : icon('bag', 16) + '<span>إضافة إلى السلة</span>';
+
+          var totalImgs = Math.min(images.length, 8);
+
           els.productModalContent.innerHTML =
+            '<div class="sheet-grab-wrap"><span class="sheet-grab-bar" aria-hidden="true"></span></div>' +
             '<div class="modal-top">' +
             '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#66665f;min-width:0;overflow:hidden;">' +
-            '<span class="font-latin" style="font-weight:600;color:#0d0d0d;flex-shrink:0;">' +
+            '<span class="font-latin" style="font-weight:700;color:#0d0d0d;flex-shrink:0;">' +
             escapeHtml(displayStore) +
             '</span><span aria-hidden="true">·</span>' +
             '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
             escapeHtml(displayCategory) +
             '</span>' +
-            (displaySku
-              ? '<span aria-hidden="true">·</span><span class="font-latin tabular-nums" dir="ltr">' +
-                escapeHtml(displaySku) +
-                '</span>'
-              : '') +
             '</div>' +
             '<button type="button" id="close-product-modal-btn" aria-label="إغلاق تفاصيل المنتج" class="icon-close-btn">' +
             icon('x', 20) +
@@ -8076,7 +8981,7 @@
             '<div class="modal-scroll"><div class="detail-grid">' +
             '<div class="detail-gallery"><div class="detail-main-img-box">' +
             (currentImage
-              ? '<img class="detail-main-img" src="' +
+              ? '<img id="detail-main-img-el" class="detail-main-img" src="' +
                 escapeHtml(currentImage) +
                 '" alt="' +
                 escapeHtml(displayName) +
@@ -8086,6 +8991,28 @@
                 '</div>') +
             (isSoldOut
               ? '<span class="sold-out-ribbon" style="top:12px;right:12px;">نفذت الكمية</span>'
+              : discountPercent > 0
+                ? '<span class="product-discount-tag tabular-nums" style="top:12px;right:12px;font-size:11.5px;padding:3px 9px;">خصم ' +
+                  Number(discountPercent) +
+                  '%</span>'
+                : '') +
+            (totalImgs > 1
+              ? '<button type="button" id="detail-prev-img" aria-label="الصورة السابقة" class="detail-nav-btn prev">' +
+                icon('chevronRight', 18) +
+                '</button>' +
+                '<button type="button" id="detail-next-img" aria-label="الصورة التالية" class="detail-nav-btn next">' +
+                icon('chevronLeft', 18) +
+                '</button>' +
+                '<span class="detail-img-counter tabular-nums">' +
+                (state.activeImageIdx + 1) +
+                ' / ' +
+                totalImgs +
+                '</span>'
+              : '') +
+            (currentImage
+              ? '<button type="button" id="detail-zoom-img" aria-label="تكبير الصورة" class="detail-zoom-btn">' +
+                icon('eye', 16) +
+                '</button>'
               : '') +
             (state.detailLoading
               ? '<div style="position:absolute;inset:0;background:rgba(255,255,255,0.55);display:flex;align-items:center;justify-content:center;">' +
@@ -8096,48 +9023,48 @@
             thumbsHtml +
             '</div>' +
             '<div class="detail-info">' +
-            '<div><h2 style="margin:0;font-size:18px;font-weight:700;line-height:1.45;">' +
+            '<div><h2 class="detail-title">' +
             escapeHtml(displayName) +
-            '</h2><div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:#5e5e58;">' +
+            '</h2><div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:#5e5e58;">' +
             (displayRating > 0
-              ? '<span style="display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#0d0d0d;" class="tabular-nums">' +
-                icon('star', 14) +
+              ? '<span style="display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#0d0d0d;" class="tabular-nums">' +
+                icon('star', 13) +
                 Number(displayRating).toFixed(1) +
                 '</span><span aria-hidden="true">·</span>'
               : '') +
             (displayReviews > 0
               ? '<span class="tabular-nums">' +
                 Number(displayReviews).toLocaleString('en-US') +
-                ' تقييم على فندر</span><span aria-hidden="true">·</span>'
+                ' تقييم</span><span aria-hidden="true">·</span>'
               : '') +
             (isSoldOut
               ? '<span style="color:#b91c1c;font-weight:700;">نفذت الكمية حالياً</span>'
-              : '<span>منتج أصلي متوفر في متجر فندر</span>') +
+              : '<span style="color:#166534;font-weight:600;">متوفر في متجر فندر</span>') +
             '</div></div>' +
-            '<div class="detail-price-box"><div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;">' +
-            '<span style="font-size:26px;font-weight:700;" class="tabular-nums">' +
+            '<div class="detail-price-box"><div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;">' +
+            '<span style="font-size:23px;font-weight:800;color:#0d0d0d;" class="tabular-nums">' +
             escapeHtml(formatIqd(lineIqd)) +
             '</span>' +
             (origLineIqd && origLineIqd > lineIqd
-              ? '<span style="font-size:14px;color:#8c8c84;text-decoration:line-through;" class="tabular-nums">' +
+              ? '<span style="font-size:13.5px;color:#8c8c84;text-decoration:line-through;" class="tabular-nums">' +
                 escapeHtml(formatIqd(origLineIqd)) +
                 '</span>'
               : '') +
-            (discountPercent > 0
-              ? '<span style="font-size:12px;font-weight:700;color:#b91c1c;" class="tabular-nums">خصم ' +
-                Number(discountPercent) +
-                '%</span>'
-              : '') +
-            '</div><div style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;color:#66665f;" class="tabular-nums">' +
-            '<span>سعر القطعة: ' +
-            escapeHtml(formatIqd(unitIqd)) +
-            '</span>' +
             (savingsIqd > 0
-              ? '<span aria-hidden="true">·</span><span style="color:#166534;font-weight:600;">توفير ' +
+              ? '<span style="font-size:12px;font-weight:700;color:#166534;" class="tabular-nums">توفير ' +
                 escapeHtml(formatIqd(savingsIqd)) +
                 '</span>'
               : '') +
-            '</div><div style="margin-top:8px;font-size:11.5px;color:#166534;font-weight:600;">🚚 التوصيل مجاني بالكامل لجميع محافظات العراق</div></div>' +
+            '</div>' +
+            (qty > 1
+              ? '<div style="margin-top:4px;font-size:11.5px;color:#66665f;" class="tabular-nums">سعر القطعة الواحدة: ' +
+                escapeHtml(formatIqd(unitIqd)) +
+                '</div>'
+              : '') +
+            '<div class="detail-assure-row">' +
+            '<span class="detail-assure-item">' + icon('truck', 14) + '<span>توصيل مجاني لجميع المحافظات</span></span>' +
+            '<span class="detail-assure-item" style="color:#52524b;">' + icon('shield', 14) + '<span>تعويض خلال 48 ساعة عند التلف</span></span>' +
+            '</div></div>' +
             (state.detailError
               ? '<div role="alert" class="alert-error">' +
                 escapeHtml(state.detailError) +
@@ -8146,14 +9073,14 @@
             colorsHtml +
             sizesHtml +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:4px;">' +
-            '<span style="font-size:12px;font-weight:600;">الكمية المطلوبة</span>' +
+            '<span style="font-size:12.5px;font-weight:700;">الكمية المطلوبة</span>' +
             '<div class="stepper">' +
             '<button type="button" id="detail-qty-plus" aria-label="زيادة الكمية" class="stepper-btn"' +
             (isSoldOut ? ' disabled' : '') +
             '>' +
             icon('plus', 16) +
             '</button>' +
-            '<span style="width:40px;text-align:center;font-size:14px;font-weight:700;" class="tabular-nums">' +
+            '<span style="width:42px;text-align:center;font-size:14px;font-weight:800;" class="tabular-nums">' +
             qty +
             '</span>' +
             '<button type="button" id="detail-qty-minus" aria-label="تقليل الكمية" class="stepper-btn"' +
@@ -8176,15 +9103,20 @@
             attrsHtml +
             '</div></div></div>' +
             '<div class="mobile-sticky-cta">' +
+            '<div class="mobile-sticky-price">' +
+            '<span class="mobile-sticky-price-lbl">الإجمالي</span>' +
+            '<span class="mobile-sticky-price-val tabular-nums">' +
+            escapeHtml(formatIqd(lineIqd)) +
+            '</span></div>' +
             '<button type="button" id="detail-add-mobile" class="primary-cta' +
             (isSoldOut ? ' sold-out-cta' : state.detailJustAdded ? ' added' : '') +
             '" style="flex:1;"' +
             (isSoldOut ? ' disabled' : '') +
             '>' +
-            ctaText +
+            mobileCtaText +
             '</button>' +
             (state.detailJustAdded && !isSoldOut
-              ? '<button type="button" id="detail-open-cart-mobile" class="secondary-cta">عرض السلة</button>'
+              ? '<button type="button" id="detail-open-cart-mobile" class="secondary-cta" style="padding:0 14px;">السلة</button>'
               : '') +
             '</div>';
         }
@@ -8683,16 +9615,24 @@
                     escapeHtml(getPaymentMethodLabel(selectedMethod)) +
                     ' المعتمد لدى المتجر ثم أرفق صورة الإيصال أدناه.</p>') +
                 (ru.url
-                  ? '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                    '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                    '<img src="' +
-                    escapeHtml(ru.url) +
-                    '" alt="إيصال التحويل" data-lightbox-url="' +
-                    escapeHtml(ru.url) +
-                    '" style="width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid #e6e6e0;cursor:zoom-in;flex-shrink:0;" />' +
-                    '<div style="min-width:0;"><div style="font-size:12px;font-weight:700;color:#166534;">تم رفع صورة الإيصال بنجاح</div>' +
-                    '<div style="font-size:11px;color:#5e5e58;">اضغط على الصورة للمعاينة</div></div></div>' +
-                    '<button type="button" id="clear-checkout-receipt-btn" style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11.5px;font-weight:600;cursor:pointer;">تغيير</button></div>'
+                  ? (function () {
+                      var ruRid = parseFirestoreReceiptId(ru.url);
+                      var ruImgAttr = ruRid
+                        ? 'data-receipt-id="' + escapeHtml(ruRid) + '"'
+                        : 'src="' + escapeHtml(safeImgUrl(ru.url)) + '"';
+                      return (
+                        '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                        '<img ' +
+                        ruImgAttr +
+                        ' alt="إيصال التحويل" data-lightbox-url="' +
+                        escapeHtml(ru.url) +
+                        '" style="width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid #e6e6e0;cursor:zoom-in;flex-shrink:0;background:#f4f4f0;" />' +
+                        '<div style="min-width:0;"><div style="font-size:12px;font-weight:700;color:#166534;">تم رفع صورة الإيصال بنجاح</div>' +
+                        '<div style="font-size:11px;color:#5e5e58;">اضغط على الصورة للمعاينة</div></div></div>' +
+                        '<button type="button" id="clear-checkout-receipt-btn" style="height:32px;padding:0 10px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11.5px;font-weight:600;cursor:pointer;">تغيير</button></div>'
+                      );
+                    })()
                   : '<label class="upload-drop">' +
                     '<input id="checkout-receipt-input" type="file" accept="image/*" style="display:none;"' +
                     (ru.uploading ? ' disabled' : '') +
@@ -8817,6 +9757,7 @@
             footerCtaHtml;
 
           els.cartDrawerPanel.setAttribute('data-order-message', orderMessage);
+          hydrateReceiptThumbnails(els.cartDrawerPanel);
         }
 
         function renderSharedCartModal() {
@@ -9185,95 +10126,114 @@
           var firstEligible = isSignedIn ? isFirstOrderEligible() : true;
           var savedGov = (state.deliveryProfile && state.deliveryProfile.governorate) || '';
 
-          var mosaicUrls = [
-            pickShowcaseThumb('electronics', 0),
-            pickShowcaseThumb('watches_jewelry', 8),
-            pickShowcaseThumb('women', 4),
-            pickShowcaseThumb('home', 2),
-          ].filter(Boolean);
+          var guestImg = './src/assets/images/promo_welcome_guest_1797587597042.jpg';
+          var referralImg = './src/assets/images/offer_referral_luxury_1797591800894.jpg';
+          var shippingImg = './src/assets/images/offer_express_delivery_1797591798899.jpg';
+          var editorialImg = './src/assets/images/fender_hero_editorial_1797523960502.jpg';
 
-          var heroBannerImg = './src/assets/images/promo_welcome_guest_1797587597042.jpg';
+          var pickItems = (state.products && state.products.length >= 3
+            ? state.products
+            : (EMBEDDED_CATALOG && EMBEDDED_CATALOG.items) || []
+          )
+            .filter(function (p) {
+              return p && p.inStock !== false && safeImgUrl(p.image);
+            })
+            .slice(0, 3);
 
-          var visualHtml = '';
-          if (offerKey === 'guest_welcome') {
-            visualHtml =
-              '<div class="welcome-visual">' +
-              '<img src="' +
-              escapeHtml(heroBannerImg) +
-              '" alt="تشكيلة متجر فندر الترحيبية" class="welcome-visual-img" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" />' +
-              '<div class="welcome-visual-scrim">' +
-              '<div class="welcome-visual-kicker">متجر فندر · العراق</div>' +
-              '<div class="welcome-visual-caption">تسوق أحدث المنتجات بالدينار العراقي مع توصيل مجاني لباب بيتك</div>' +
-              '</div></div>';
-          } else if (offerKey === 'share_referral') {
-            visualHtml =
-              '<div class="welcome-visual">' +
-              '<div class="welcome-mosaic">' +
-              mosaicUrls
-                .map(function (u) {
-                  return (
-                    '<div class="welcome-mosaic-cell"><img src="' +
-                    escapeHtml(u) +
-                    '" alt="" referrerpolicy="no-referrer" /></div>'
-                  );
-                })
-                .join('') +
-              '</div>' +
-              '<div class="welcome-visual-scrim">' +
-              '<div class="welcome-visual-kicker">برنامج دعوة الأصدقاء · 5% + 3%</div>' +
-              '<div class="welcome-visual-caption">شارك كودك مع أصدقائك واكسب رصيداً حقيقياً في محفظتك بعد شحن طلباتهم</div>' +
-              '</div></div>';
-          } else {
-            var altImg = mosaicUrls[0] || heroBannerImg;
-            visualHtml =
-              '<div class="welcome-visual">' +
-              (mosaicUrls.length >= 2
-                ? '<div class="welcome-mosaic">' +
-                  [heroBannerImg, mosaicUrls[0], mosaicUrls[1], mosaicUrls[2] || heroBannerImg]
-                    .map(function (u) {
-                      return (
-                        '<div class="welcome-mosaic-cell"><img src="' +
-                        escapeHtml(u) +
-                        '" alt="" referrerpolicy="no-referrer" /></div>'
-                      );
-                    })
-                    .join('') +
-                  '</div>'
-                : '<img src="' + escapeHtml(altImg) + '" alt="عروض متجر فندر" class="welcome-visual-img" referrerpolicy="no-referrer" />') +
-              '<div class="welcome-visual-scrim">' +
-              '<div class="welcome-visual-kicker">شحن مجاني لجميع المحافظات · 0 د.ع</div>' +
-              '<div class="welcome-visual-caption">عروض متجددة أسبوعياً مع دفع عربون 25% والباقي عند الاستلام</div>' +
-              '</div></div>';
+          var dotsHtml = isSignedIn
+            ? '<div class="welcome-dots" role="tablist" aria-label="العروض المتاحة">' +
+              SIGNED_IN_WELCOME_OFFERS.map(function (k, idx) {
+                return (
+                  '<button type="button" class="welcome-dot-btn' +
+                  (k === offerKey ? ' active' : '') +
+                  '" data-welcome-offer="' +
+                  escapeHtml(k) +
+                  '" aria-label="عرض رقم ' +
+                  (idx + 1) +
+                  '"></button>'
+                );
+              }).join('') +
+              '</div>'
+            : '<span>تثبيت الطلب بعربون 25% والباقي عند الاستلام</span>';
+
+          var visualImg = guestImg;
+          var visualStatNum = '10%';
+          var visualStatUnit = 'خصم + توصيل مجاني';
+          var visualKicker = 'متجر فندر · العراق';
+          var visualCaption = 'سجّل الآن واستمتع بخصم 10% تلقائي على أول طلب وتوصيل مجاني لباب بيتك';
+
+          if (offerKey === 'share_referral') {
+            visualImg = referralImg;
+            visualStatNum = '5% + 3%';
+            visualStatUnit = 'لصديقك · لمحفظتك';
+            visualKicker = 'برنامج دعوة الأصدقاء';
+            visualCaption = 'كل صديق يطلب بكودك يحصل على 5% خصم وتُضاف 3% مباشرة إلى محفظتك';
+          } else if (offerKey === 'free_shipping') {
+            visualImg = shippingImg;
+            visualStatNum = '0 د.ع';
+            visualStatUnit = 'توصيل مجاني بالكامل';
+            visualKicker = 'لجميع محافظات العراق الـ 18';
+            visualCaption = 'اطلب أي منتج بالدينار العراقي مع شحن مجاني 100% وضمان تعويض خلال 48 ساعة';
+          } else if (offerKey === 'order_now') {
+            visualImg = editorialImg;
+            visualStatNum = firstEligible ? '10%' : 'فندر';
+            visualStatUnit = firstEligible ? 'خصم الطلب الأول' : 'تشكيلات متجددة';
+            visualKicker = 'عروض فندر الحصرية';
+            visualCaption = firstEligible
+              ? 'خصمك الترحيبي بانتظارك في السلة مع توصيل مجاني لباب البيت'
+              : 'اكتشف أحدث المنتجات المختارة بعناية مع توصيل مجاني لجميع المحافظات';
           }
+
+          var visualHtml =
+            '<div class="welcome-visual">' +
+            '<img src="' +
+            escapeHtml(visualImg) +
+            '" alt="عروض متجر فندر" class="welcome-visual-img" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'" />' +
+            '<div class="welcome-visual-top-brand">' +
+            '<span class="welcome-brand-chip">ف</span>' +
+            '<span class="welcome-brand-text">متجر فندر</span>' +
+            '</div>' +
+            '<div class="welcome-visual-scrim">' +
+            '<div class="welcome-visual-kicker">' + escapeHtml(visualKicker) + '</div>' +
+            '<div class="welcome-hero-stat">' +
+            '<span class="welcome-hero-num font-latin tabular-nums" dir="ltr">' + escapeHtml(visualStatNum) + '</span>' +
+            '<span class="welcome-hero-unit">' + escapeHtml(visualStatUnit) + '</span>' +
+            '</div>' +
+            '<div class="welcome-visual-caption">' + escapeHtml(visualCaption) + '</div>' +
+            '</div></div>';
 
           var bodyHtml = '';
           if (offerKey === 'guest_welcome') {
             bodyHtml =
               '<div class="welcome-body">' +
               '<div>' +
-              '<div class="welcome-top-row">' +
-              '<span class="welcome-kicker">هدية الأعضاء الجدد · متجر فندر</span>' +
-              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
-              icon('x', 16) +
-              '</button></div>' +
+              '<div class="welcome-kicker-line"><span class="welcome-kicker-bar"></span><span>هدية الأعضاء الجدد · متجر فندر</span></div>' +
               '<h2 class="welcome-title">سجّل الآن واحصل على خصم 10% وتوصيل مجاني لباب بيتك</h2>' +
-              '<p class="welcome-sub">أنشئ حسابك مجاناً بضغطة زر عبر Google ليُفعّل خصم الطلب الأول تلقائياً في سلتك، مع توصيل مجاني 100% لجميع محافظات العراق الـ 18.</p>' +
+              '<p class="welcome-sub">أنشئ حسابك بضغطة زر عبر Google ليُفعّل خصم الطلب الأول تلقائياً في سلتك، مع شحن مجاني بالكامل لكافة محافظات العراق.</p>' +
               '</div>' +
+              '<div class="welcome-metrics-strip">' +
+              '<div class="welcome-metric-box is-dark">' +
+              '<span class="welcome-metric-val font-latin tabular-nums">10%</span>' +
+              '<span class="welcome-metric-lbl">خصم تلقائي لأول طلب</span>' +
+              '</div>' +
+              '<div class="welcome-metric-box">' +
+              '<span class="welcome-metric-val tabular-nums">0 د.ع</span>' +
+              '<span class="welcome-metric-lbl">توصيل مجاني لجميع المحافظات</span>' +
+              '</div></div>' +
               '<div class="welcome-perks-card">' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('check', 15) + '</span><span><strong>خصم 10% تلقائي</strong> على قيمة أول طلب لك داخل متجر فندر</span></div>' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span><strong>توصيل مجاني بالكامل (0 د.ع)</strong> لبغداد وكافة المحافظات لباب بيتك</span></div>' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('wallet', 15) + '</span><span>احصل على كود دعوة خاص يمنح أصدقاءك <strong>5% خصم</strong> ويضيف <strong>3%</strong> لمحفظتك</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('wallet', 13) + '</span><span>كود دعوة خاص يمنح أصدقاءك <strong>5% خصم</strong> ويضيف <strong>3%</strong> رصيداً لمحفظتك</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('shield', 13) + '</span><span>ضمان تعويض مباشر في محفظتك خلال أقل من 48 ساعة عند أي تلف بالشحن</span></div>' +
               '</div>' +
               '<div class="welcome-actions">' +
-              '<button type="button" id="welcome-guest-signin-btn" class="primary-cta" style="flex:1;height:44px;">' +
+              '<button type="button" id="welcome-guest-signin-btn" class="primary-cta" style="flex:1;height:46px;">' +
               icon('google', 16) +
               '<span>سجّل الآن واحصل على خصم 10%</span>' +
               '</button>' +
-              '<button type="button" id="welcome-dismiss-btn" class="secondary-cta" style="height:44px;padding:0 16px;">تصفح المتجر</button>' +
+              '<button type="button" id="welcome-dismiss-btn" class="secondary-cta" style="height:46px;padding:0 16px;">تصفح المتجر</button>' +
               '</div>' +
               '<div class="welcome-footer-row">' +
-              '<span>تثبيت الطلب بعربون 25% فقط والباقي عند الاستلام</span>' +
-              '<span>توصيل لجميع العراق</span>' +
+              dotsHtml +
+              '<span>العراق · 18 محافظة</span>' +
               '</div></div>';
           } else if (offerKey === 'share_referral') {
             var waMsg =
@@ -9285,112 +10245,171 @@
             bodyHtml =
               '<div class="welcome-body">' +
               '<div>' +
-              '<div class="welcome-top-row">' +
-              '<span class="welcome-kicker">ميزة حسابك · شارك واربح</span>' +
-              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
-              icon('x', 16) +
-              '</button></div>' +
+              '<div class="welcome-kicker-line"><span class="welcome-kicker-bar"></span><span>ميزة حسابك الحصرية · شارك واربح</span></div>' +
               '<h2 class="welcome-title">شارك الكود الخاص بك واحصل على 3% من قيمة طلب صديقك</h2>' +
-              '<p class="welcome-sub">عندما يطلب أصدقاؤك باستخدام كودك يحصلون فوراً على <strong>خصم 5%</strong> على منتجاتهم، وتُضاف لك <strong>3%</strong> تلقائياً في محفظتك بعد تثبيت الطلب وشحنه.</p>' +
+              '<p class="welcome-sub">أرسل كودك لأصدقائك ليحصلوا فوراً على <strong>خصم 5%</strong>، وتُضاف <strong>3%</strong> إلى محفظتك تلقائياً بعد تثبيت الطلب وشحنه.</p>' +
               '</div>' +
-              '<div class="welcome-code-row">' +
-              '<div><div style="font-size:11px;color:#713f12;">كود الدعوة الخاص بك</div>' +
-              '<div class="font-latin" dir="ltr" style="font-size:19px;font-weight:800;letter-spacing:0.06em;color:#0d0d0d;">' +
+              '<div class="welcome-vip-ticket">' +
+              '<div class="welcome-ticket-top">' +
+              '<div><div style="font-size:11px;color:#d4d4cc;">بطاقة الدعوة الخاصة بك</div>' +
+              '<div class="welcome-ticket-code font-latin" dir="ltr">' +
               escapeHtml(myRefCode) +
               '</div></div>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              '<button type="button" class="copy-small-btn" data-copy-text="' + escapeHtml(myRefCode) + '" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #0d0d0d;background:#fff;color:#0d0d0d;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">' +
+              '<div class="welcome-ticket-btns">' +
+              '<button type="button" class="welcome-ticket-btn copy-small-btn" data-copy-text="' + escapeHtml(myRefCode) + '" style="border:1px solid rgba(250,204,21,0.55);background:rgba(250,204,21,0.14);color:#facc15;">' +
               icon('copy', 14) +
-              '<span>نسخ الكود</span></button>' +
-              '<a href="' + escapeHtml(waHref) + '" target="_blank" rel="noopener noreferrer" style="height:36px;padding:0 12px;border-radius:10px;background:#166534;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;text-decoration:none;">' +
+              '<span>نسخ</span></button>' +
+              '<a href="' + escapeHtml(waHref) + '" target="_blank" rel="noopener noreferrer" class="welcome-ticket-btn" style="background:#16a34a;color:#ffffff;border:0;">' +
               icon('phone', 14) +
               '<span>واتساب</span></a>' +
               '</div></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);font-size:11.5px;color:#e4e4dc;">' +
+              '<span>خصم صديقك: <strong style="color:#facc15;">5%</strong></span>' +
+              '<span>رصيد محفظتك: <strong style="color:#facc15;" class="tabular-nums">' + escapeHtml(formatIqd(walletBal)) + '</strong></span>' +
+              '</div></div>' +
               '<div class="welcome-actions">' +
-              '<button type="button" data-welcome-action="wallet" class="primary-cta" style="flex:1;height:44px;">' +
+              '<button type="button" data-welcome-action="wallet" class="primary-cta" style="flex:1;height:46px;">' +
               icon('wallet', 16) +
-              '<span>عرض محفظتي (' + escapeHtml(formatIqd(walletBal)) + ')</span>' +
+              '<span>عرض محفظتي</span>' +
               '</button>' +
-              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:46px;padding:0 16px;">العرض التالي</button>' +
               '</div>' +
               '<div class="welcome-footer-row">' +
-              '<span>رصيد المحفظة جاهز للطلب في أي وقت</span>' +
-              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              dotsHtml +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:700;cursor:pointer;">إغلاق</button>' +
               '</div></div>';
           } else if (offerKey === 'free_shipping') {
             bodyHtml =
               '<div class="welcome-body">' +
               '<div>' +
-              '<div class="welcome-top-row">' +
-              '<span class="welcome-kicker">عرض اليوم · توصيل مجاني 100%</span>' +
-              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
-              icon('x', 16) +
-              '</button></div>' +
+              '<div class="welcome-kicker-line"><span class="welcome-kicker-bar"></span><span>عرض اليوم · شحن مجاني 100%</span></div>' +
               '<h2 class="welcome-title">اطلب الآن واحصل على توصيل مجاني بالكامل لباب بيتك</h2>' +
               '<p class="welcome-sub">' +
               (savedGov
-                ? 'عنوانك المحفوظ في محافظة <strong>' + escapeHtml(savedGov) + '</strong> مؤهل الآن لتوصيل مجاني تماماً (0 د.ع) دون أي رسوم شحن إضافية.'
-                : 'جميع طلباتك في متجر فندر تصلك لباب بيتك مجاناً بالكامل إلى بغداد وجميع محافظات العراق الـ 18.') +
+                ? 'عنوانك المحفوظ في محافظة <strong>' + escapeHtml(savedGov) + '</strong> مؤهل لتوصيل مجاني بالكامل (0 د.ع) دون أي رسوم إضافية.'
+                : 'جميع طلباتك في متجر فندر تصلك مجاناً بالكامل إلى بغداد وجميع محافظات العراق الـ 18 دون حد أدنى.') +
               '</p></div>' +
+              '<div class="welcome-metrics-strip">' +
+              '<div class="welcome-metric-box is-dark">' +
+              '<span class="welcome-metric-val tabular-nums">0 د.ع</span>' +
+              '<span class="welcome-metric-lbl">أجور التوصيل لباب البيت</span>' +
+              '</div>' +
+              '<div class="welcome-metric-box">' +
+              '<span class="welcome-metric-val tabular-nums">' + (firstEligible ? '10%' : escapeHtml(formatIqd(walletBal))) + '</span>' +
+              '<span class="welcome-metric-lbl">' + (firstEligible ? 'خصم أول طلب متاح الآن' : 'رصيد محفظتك المتاح') + '</span>' +
+              '</div></div>' +
               '<div class="welcome-perks-card">' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span><strong>شحن مجاني 0 د.ع</strong> على كل الأقسام والمنتجات بدون حد أدنى للطلب</span></div>' +
-              (firstEligible
-                ? '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('tag', 15) + '</span><span><strong>خصم 10% متاح لك الآن</strong> على أول طلب لك داخل السلة</span></div>'
-                : '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('wallet', 15) + '</span><span>رصيدك الحالي في المحفظة: <strong class="tabular-nums">' + escapeHtml(formatIqd(walletBal)) + '</strong></span></div>') +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('shield', 15) + '</span><span>تعويض فوري خلال أقل من 48 ساعة في حال تلف أو ضياع أي قطعة بالشحن</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 13) + '</span><span>تتبع مباشر لمسار شحنتك خطوة بخطوة حتى باب بيتك</span></div>' +
+              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('shield', 13) + '</span><span>تعويض فوري خلال أقل من 48 ساعة في حال تلف أو ضياع أي منتج</span></div>' +
               '</div>' +
               '<div class="welcome-actions">' +
-              '<button type="button" data-welcome-action="catalog" class="primary-cta" style="flex:1;height:44px;">' +
+              '<button type="button" data-welcome-action="catalog" class="primary-cta" style="flex:1;height:46px;">' +
               icon('bag', 16) +
               '<span>اطلب الآن وتصفح العروض</span>' +
               '</button>' +
-              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:46px;padding:0 16px;">العرض التالي</button>' +
               '</div>' +
               '<div class="welcome-footer-row">' +
-              '<span>دفع عربون 25% والباقي عند استلام الطلب</span>' +
-              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              dotsHtml +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:700;cursor:pointer;">إغلاق</button>' +
               '</div></div>';
           } else {
+            var picksHtml = '';
+            if (pickItems.length > 0) {
+              picksHtml =
+                '<div class="welcome-mini-picks">' +
+                pickItems
+                  .map(function (it) {
+                    return (
+                      '<button type="button" class="welcome-mini-pick" data-welcome-product-id="' +
+                      escapeHtml(it.goodsId) +
+                      '">' +
+                      '<img src="' +
+                      escapeHtml(safeImgUrl(it.image)) +
+                      '" alt="' +
+                      escapeHtml(brandClean(it.name)) +
+                      '" referrerpolicy="no-referrer" />' +
+                      '<span class="welcome-mini-pick-price tabular-nums">' +
+                      escapeHtml(formatIqd(itemUnitIqd(it))) +
+                      '</span></button>'
+                    );
+                  })
+                  .join('') +
+                '</div>';
+            }
             bodyHtml =
               '<div class="welcome-body">' +
               '<div>' +
-              '<div class="welcome-top-row">' +
-              '<span class="welcome-kicker">' + (firstEligible ? 'خصم الطلب الأول · 10% + شحن مجاني' : 'تشكيلات متجر فندر المتجددة') + '</span>' +
-              '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="icon-close-btn">' +
-              icon('x', 16) +
-              '</button></div>' +
+              '<div class="welcome-kicker-line"><span class="welcome-kicker-bar"></span><span>' +
+              (firstEligible ? 'خصم الطلب الأول · 10% + توصيل مجاني' : 'مختارات متجر فندر المتجددة') +
+              '</span></div>' +
               '<h2 class="welcome-title">' +
               (firstEligible
                 ? 'اطلب الآن واحصل على خصم 10% لأول طلب وتوصيل مجاني بالكامل'
-                : 'تشكيلات جديدة بانتظارك مع توصيل مجاني وخصومات مستمرة') +
+                : 'تشكيلات جديدة مختارة لك مع توصيل مجاني وخصومات مستمرة') +
               '</h2>' +
               '<p class="welcome-sub">' +
               (firstEligible
-                ? 'هديتك الترحيبية جاهزة في سلة فندر الآن: <strong>خصم 10%</strong> على إجمالي أول طلب لك + <strong>شحن مجاني 100%</strong> لأي محافظة بالعراق.'
-                : 'اكتشف أحدث عروض الإلكترونيات والأزياء والمنزل، واستفد من رصيد محفظتك أو شارك كودك (' + escapeHtml(myRefCode) + ') لربح 3% عن كل طلب.') +
+                ? 'هديتك الترحيبية جاهزة الآن في سلتك: <strong>خصم 10%</strong> + <strong>توصيل مجاني</strong> لأي محافظة بالعراق.'
+                : 'اضغط على أي منتج أدناه لاستعراضه فوراً، أو شارك كودك (' + escapeHtml(myRefCode) + ') لربح 3% عن كل طلب.') +
               '</p></div>' +
-              '<div class="welcome-perks-card">' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('check', 15) + '</span><span>أسعار واضحة بالدينار العراقي وتشكيلات محدثة باستمرار</span></div>' +
-              '<div class="welcome-perk-row"><span class="welcome-perk-icon">' + icon('truck', 15) + '</span><span>تتبع مسار شحنتك خطوة بخطوة حتى وصولها لباب بيتك مجاناً</span></div>' +
-              '</div>' +
+              picksHtml +
               '<div class="welcome-actions">' +
-              '<button type="button" data-welcome-action="' + (state.cartItems.length > 0 ? 'cart' : 'catalog') + '" class="primary-cta" style="flex:1;height:44px;">' +
+              '<button type="button" data-welcome-action="' + (state.cartItems.length > 0 ? 'cart' : 'catalog') + '" class="primary-cta" style="flex:1;height:46px;">' +
               icon('bag', 16) +
-              '<span>' + (state.cartItems.length > 0 ? 'إكمال طلبي في السلة' : 'تصفح المنتجات والعروض الآن') + '</span>' +
+              '<span>' + (state.cartItems.length > 0 ? 'إكمال طلبي في السلة' : 'تصفح جميع المنتجات') + '</span>' +
               '</button>' +
-              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:44px;padding:0 16px;">عرض آخر</button>' +
+              '<button type="button" id="welcome-next-offer-btn" class="secondary-cta" style="height:46px;padding:0 16px;">العرض التالي</button>' +
               '</div>' +
               '<div class="welcome-footer-row">' +
-              '<span>كود دعوتك: <strong class="font-latin" dir="ltr">' + escapeHtml(myRefCode) + '</strong></span>' +
-              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:600;cursor:pointer;">إغلاق</button>' +
+              dotsHtml +
+              '<button type="button" id="welcome-dismiss-btn" style="border:0;background:transparent;color:#5e5e58;font-size:11.5px;font-weight:700;cursor:pointer;">إغلاق</button>' +
               '</div></div>';
           }
 
           els.welcomeModalContent.innerHTML =
+            '<button type="button" id="close-welcome-modal-btn" aria-label="إغلاق النافذة" class="welcome-close-float">' +
+            icon('x', 18) +
+            '</button>' +
             '<div class="welcome-split">' + visualHtml + bodyHtml + '</div>';
         }
 
         function openLightbox(url) {
+          var receiptId = parseFirestoreReceiptId(url);
+          if (receiptId) {
+            state.lightboxUrl = 'receipt://' + receiptId;
+            els.lightboxModal.classList.remove('hidden');
+            els.lightboxModalContent.innerHTML =
+              '<div class="modal-top dark"><span style="font-size:13px;font-weight:700;">معاينة إيصال التحويل</span>' +
+              '<button type="button" id="close-lightbox-btn" aria-label="إغلاق المعاينة" class="icon-close-btn dark">' +
+              icon('x', 16) +
+              '</button></div>' +
+              '<div id="lightbox-body-slot" style="padding:14px;min-height:180px;display:flex;align-items:center;justify-content:center;background:#0d0d0d;color:#d6d6ce;font-size:13px;">' +
+              icon('loader', 22) +
+              '</div>';
+            resolveReceiptBlobUrl(receiptId).then(function (blobUrl) {
+              var slot = document.getElementById('lightbox-body-slot');
+              if (!slot || state.lightboxUrl !== 'receipt://' + receiptId) return;
+              slot.innerHTML = '';
+              if (!blobUrl) {
+                var errP = document.createElement('p');
+                errP.style.margin = '0';
+                errP.textContent = 'تعذر تحميل صورة الإيصال.';
+                slot.appendChild(errP);
+                return;
+              }
+              var img = document.createElement('img');
+              img.src = blobUrl;
+              img.alt = 'معاينة إيصال التحويل';
+              img.style.maxWidth = '100%';
+              img.style.maxHeight = '78vh';
+              img.style.borderRadius = '10px';
+              img.style.objectFit = 'contain';
+              slot.appendChild(img);
+            });
+            return;
+          }
+
           var safe = safeImgUrl(url);
           if (!safe) return;
           state.lightboxUrl = safe;
@@ -10401,14 +11420,20 @@
                       '<span>نسخ الكارت</span></button></div></div>'
                     : '') +
                   '</div>' +
-                  (isValidR2ReceiptUrl(ord.receiptImageUrl) || safeImgUrl(ord.receiptImageUrl)
+                  (isValidReceiptProofUrl(ord.receiptImageUrl) || safeImgUrl(ord.receiptImageUrl)
                     ? (function () {
-                        var safeRec = isValidR2ReceiptUrl(ord.receiptImageUrl)
-                          ? ord.receiptImageUrl.trim()
-                          : safeImgUrl(ord.receiptImageUrl);
+                        var recRid = parseFirestoreReceiptId(ord.receiptImageUrl);
+                        var safeRec = recRid
+                          ? 'receipt://' + recRid
+                          : isValidR2ReceiptUrl(ord.receiptImageUrl)
+                            ? ord.receiptImageUrl.trim()
+                            : safeImgUrl(ord.receiptImageUrl);
+                        var recImgAttr = recRid
+                          ? 'data-receipt-id="' + escapeHtml(recRid) + '"'
+                          : 'src="' + escapeHtml(safeRec) + '"';
                         return (
                           '<div style="display:flex;align-items:center;gap:10px;background:#ffffff;border:1px solid #e2e2da;border-radius:10px;padding:8px 10px;">' +
-                          '<img src="' + escapeHtml(safeRec) + '" alt="إيصال التحويل" data-lightbox-url="' + escapeHtml(safeRec) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid #dcdcd4;" />' +
+                          '<img ' + recImgAttr + ' alt="إيصال التحويل" data-lightbox-url="' + escapeHtml(safeRec) + '" style="width:52px;height:52px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid #dcdcd4;background:#f4f4f0;" />' +
                           '<div style="font-size:12px;"><strong>صورة إيصال التحويل</strong><br/><button type="button" data-lightbox-url="' + escapeHtml(safeRec) + '" style="border:0;background:transparent;padding:0;color:#1d4ed8;font-weight:700;cursor:pointer;text-decoration:underline;">عرض الصورة بالحجم الكامل</button></div></div>'
                         );
                       })()
@@ -10839,6 +11864,7 @@
             tabsHtml +
             tabBody +
             '</div>';
+          hydrateReceiptThumbnails(els.adminModalContent);
         }
 
         // Splash screen 3.2s lifecycle
@@ -11033,6 +12059,28 @@
             state.activeImageIdx =
               Number(thumbBtn.getAttribute('data-thumb-idx')) || 0;
             renderProductModal();
+            return;
+          }
+          if (target.closest('#detail-prev-img') || target.closest('#detail-next-img')) {
+            var detImgs =
+              state.productDetail && state.productDetail.images && state.productDetail.images.length > 0
+                ? state.productDetail.images.slice(0, 8)
+                : state.selectedProduct
+                  ? [state.selectedProduct.image, state.selectedProduct.hoverImage].filter(Boolean)
+                  : [];
+            if (detImgs.length > 1) {
+              var step = target.closest('#detail-next-img') ? 1 : -1;
+              state.activeImageIdx =
+                (state.activeImageIdx + step + detImgs.length) % detImgs.length;
+              renderProductModal();
+            }
+            return;
+          }
+          if (target.closest('#detail-zoom-img') || target.closest('#detail-main-img-el')) {
+            var zoomEl = document.getElementById('detail-main-img-el');
+            if (zoomEl && zoomEl.getAttribute('src')) {
+              openLightbox(zoomEl.getAttribute('src'));
+            }
             return;
           }
           var colorBtn = target.closest('[data-color-gid]');
@@ -11241,6 +12289,25 @@
             var nextIdx = (curIdx + 1) % SIGNED_IN_WELCOME_OFFERS.length;
             state.welcomeOfferKey = SIGNED_IN_WELCOME_OFFERS[nextIdx];
             renderWelcomeModal();
+            return;
+          }
+          var welcomeDotEl = target.closest('[data-welcome-offer]');
+          if (welcomeDotEl) {
+            var pickOffer = welcomeDotEl.getAttribute('data-welcome-offer');
+            if (pickOffer && SIGNED_IN_WELCOME_OFFERS.indexOf(pickOffer) !== -1) {
+              state.welcomeOfferKey = pickOffer;
+              renderWelcomeModal();
+            }
+            return;
+          }
+          var welcomeProdBtn = target.closest('[data-welcome-product-id]');
+          if (welcomeProdBtn) {
+            var wpId = welcomeProdBtn.getAttribute('data-welcome-product-id');
+            var wpMatch =
+              (state.products || []).find(function (p) { return p.goodsId === wpId; }) ||
+              ((EMBEDDED_CATALOG && EMBEDDED_CATALOG.items) || []).find(function (p) { return p.goodsId === wpId; });
+            closeWelcomeModal();
+            if (wpMatch) openProductModal(wpMatch);
             return;
           }
           var welcomeActionBtn = target.closest('[data-welcome-action]');

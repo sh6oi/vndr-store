@@ -53,11 +53,39 @@ service cloud.firestore {
       return phone is string && phone.size() == 11 && phone.matches('^07[0-9]{9}$');
     }
 
+    function isValidReceiptDocId(id) {
+      return id is string
+        && id.size() >= 8
+        && id.size() <= 50
+        && id.matches('^RC[A-Z0-9]{6,48}$');
+    }
+
     function isValidR2ReceiptUrl(url) {
       return url is string
         && url.size() >= 10
         && url.size() <= 500
         && url.matches('^https://asiaex-image-api\\.goosiq10\\.workers\\.dev/image/[a-zA-Z0-9_.\\-/]+$');
+    }
+
+    function isValidFirestoreReceiptUrl(url) {
+      return url is string
+        && url.size() >= 18
+        && url.size() <= 64
+        && url.matches('^receipt://RC[A-Z0-9]{6,48}$');
+    }
+
+    function isValidReceiptUrl(url) {
+      return isValidR2ReceiptUrl(url) || isValidFirestoreReceiptUrl(url);
+    }
+
+    function isValidDepositReceipt(data, receiptId) {
+      return data.keys().hasAll(['receiptId', 'ownerId', 'mimeType', 'imageBase64', 'createdAt'])
+        && data.keys().hasOnly(['receiptId', 'ownerId', 'mimeType', 'imageBase64', 'createdAt'])
+        && data.receiptId is string && data.receiptId == receiptId && isValidReceiptDocId(data.receiptId)
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.mimeType is string && data.mimeType in ['image/jpeg', 'image/webp', 'image/png']
+        && data.imageBase64 is string && data.imageBase64.size() >= 100 && data.imageBase64.size() <= 220000
+        && data.createdAt is timestamp;
     }
 
     function isValidIraqiGovernorate(gov) {
@@ -228,7 +256,7 @@ service cloud.firestore {
               : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 500
                 && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 500))
             && 'receiptImageUrl' in data
-            && isValidR2ReceiptUrl(data.receiptImageUrl)
+            && isValidReceiptUrl(data.receiptImageUrl)
           )
         );
     }
@@ -291,7 +319,7 @@ service cloud.firestore {
         )
         && (!('referralCredited' in data) || data.referralCredited is bool)
         && (!('walletUsedIqd' in data) || (data.walletUsedIqd is int && data.walletUsedIqd >= 0 && data.walletUsedIqd <= data.subtotalOriginalIqd))
-        && (!('receiptImageUrl' in data) || isValidR2ReceiptUrl(data.receiptImageUrl))
+        && (!('receiptImageUrl' in data) || isValidReceiptUrl(data.receiptImageUrl))
         && (!('receiptImageKey' in data) || (data.receiptImageKey is string && data.receiptImageKey.size() <= 300))
         && (!('asiacellCardNumber' in data) || (data.asiacellCardNumber is string && data.asiacellCardNumber.size() <= 40))
         && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 400))
@@ -598,6 +626,17 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastWalletOrderId == orderId
           )
         )
+        && (
+          !('receiptImageUrl' in incoming())
+          || !isValidFirestoreReceiptUrl(incoming().receiptImageUrl)
+          || (
+            ('receiptImageKey' in incoming())
+            && isValidReceiptDocId(incoming().receiptImageKey)
+            && incoming().receiptImageUrl == ('receipt://' + incoming().receiptImageKey)
+            && exists(/databases/$(database)/documents/depositReceipts/$(incoming().receiptImageKey))
+            && get(/databases/$(database)/documents/depositReceipts/$(incoming().receiptImageKey)).data.ownerId == request.auth.uid
+          )
+        )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(orderId)
@@ -625,6 +664,20 @@ service cloud.firestore {
           )
         );
       allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 4B. Isolated Write-Once Deposit Receipts (owner/admin single get; zero list; immutable)
+    match /depositReceipts/{receiptId} {
+      allow get: if isValidReceiptDocId(receiptId)
+        && isVerifiedUser()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if false;
+      allow create: if isValidReceiptDocId(receiptId)
+        && isVerifiedUser()
+        && isValidDepositReceipt(incoming(), receiptId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidReceiptDocId(receiptId) && isAdmin();
     }
 
     // 5. Promo Coupons (verified-user single-doc lookup; listing & writes strictly Admin only)

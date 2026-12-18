@@ -1059,6 +1059,7 @@ async function startServer() {
       const r2Token = getR2AdminToken();
       if (!r2Token) {
         res.status(503).json({
+          code: 'R2_NOT_CONFIGURED',
           error: 'خدمة تخزين الصور R2 غير مهيأة بعد: يرجى ضبط R2_ADMIN_TOKEN في متغيرات البيئة على الخادم.',
         });
         return;
@@ -1099,6 +1100,7 @@ async function startServer() {
 
         if (!workerRes.ok) {
           res.status(workerRes.status >= 400 && workerRes.status < 500 ? workerRes.status : 502).json({
+            code: 'R2_UNAVAILABLE',
             error:
               typeof parsed.error === 'string' && parsed.error
                 ? parsed.error
@@ -1113,7 +1115,10 @@ async function startServer() {
         });
 
         if (!normalized.url || !normalized.url.startsWith(`${R2_WORKER_URL}/image/`)) {
-          res.status(502).json({ error: 'استجابة خادم الصور R2 لا تحتوي على رابط صالح.' });
+          res.status(502).json({
+            code: 'R2_UNAVAILABLE',
+            error: 'استجابة خادم الصور R2 لا تحتوي على رابط صالح.',
+          });
           return;
         }
 
@@ -1124,7 +1129,10 @@ async function startServer() {
           size: file.buffer.byteLength,
         });
       } catch {
-        res.status(502).json({ error: 'تعذر الاتصال بخادم صور Cloudflare R2 حالياً.' });
+        res.status(502).json({
+          code: 'R2_UNAVAILABLE',
+          error: 'تعذر الاتصال بخادم صور Cloudflare R2 حالياً.',
+        });
       }
     });
   });

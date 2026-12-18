@@ -548,6 +548,39 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["logId", "ownerId", "amountIqd", "reason", "kind", "createdAt"]
+    },
+    "DepositReceipt": {
+      "title": "DepositReceipt",
+      "description": "Write-once owner-isolated compressed deposit receipt image stored securely when external R2 storage is unavailable",
+      "type": "object",
+      "properties": {
+        "receiptId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 50,
+          "pattern": "^RC[A-Z0-9]{6,48}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/webp", "image/png"]
+        },
+        "imageBase64": {
+          "type": "string",
+          "minLength": 100,
+          "maxLength": 220000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["receiptId", "ownerId", "mimeType", "imageBase64", "createdAt"]
     }
   },
   "firestore": {
@@ -574,6 +607,10 @@
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/FenderOrder" },
       "description": "Submitted Fender Store orders with Iraqi governorate, delivery address, first-order/referral discounts, wallet deduction, and 25% deposit proof"
+    },
+    "/depositReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/DepositReceipt" },
+      "description": "Immutable owner/admin-only deposit receipt image vault referenced by orders when Cloudflare R2 is not configured"
     },
     "/coupons/{code}": {
       "schema": { "$ref": "#/entities/PromoCoupon" },
