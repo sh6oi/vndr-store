@@ -6743,6 +6743,12 @@
             } catch (vpErr) {}
           }
 
+          if (!state.ordersLoading && (!Array.isArray(state.orders) || state.orders.length === 0)) {
+            try {
+              await loadCustomerOrders();
+            } catch (ordLoadErr) {}
+          }
+
           var firstOrderEligible = isFirstOrderEligible();
           var walletBal = getAvailableWalletIqd();
           var promoPercent = state.appliedPromo ? Number(state.appliedPromo.percent) || 0 : 0;
@@ -6753,7 +6759,32 @@
             isReferralPromo: Boolean(state.appliedPromo && state.appliedPromo.isReferral),
           });
 
-          var depositIqd = Math.round(summary.depositIqd);
+          // If firstOrderUsed was already reserved for an unconsumed orderId, combining it with a NEW wallet deduction
+          // would require a different orderId, so recompute without first-order discount if wallet reservation doesn't match.
+          var initialReusableFirstId =
+            summary.firstOrderDiscountPercent === 10 ? getUnconsumedFirstOrderReservationId() : '';
+          var initialWalletUsed = Math.max(0, Math.trunc(Math.round(Number(summary.walletUsedIqd || 0))) || 0);
+          var initialWalletMatches =
+            Boolean(initialReusableFirstId) &&
+            state.userAccountDoc &&
+            state.userAccountDoc.lastWalletOrderId === initialReusableFirstId &&
+            Number(state.userAccountDoc.lastWalletOrderDeductedIqd || 0) === initialWalletUsed;
+          if (
+            state.userAccountDoc &&
+            state.userAccountDoc.firstOrderUsed === true &&
+            summary.firstOrderDiscountPercent === 10 &&
+            (!initialReusableFirstId || (initialWalletUsed > 0 && !initialWalletMatches))
+          ) {
+            firstOrderEligible = false;
+            summary = calculateCartSummary(state.cartItems, promoPercent, {
+              firstOrderEligible: false,
+              useWallet: state.useWalletBalance && walletBal > 0,
+              walletBalanceIqd: walletBal,
+              isReferralPromo: Boolean(state.appliedPromo && state.appliedPromo.isReferral),
+            });
+          }
+
+          var depositIqd = Math.trunc(Math.round(Number(summary.depositIqd) || 0)) || 0;
           var method = summary.finalIqd === 0 ? 'wallet' : (state.checkoutPaymentMethod || 'zain_cash');
           if (
             summary.finalIqd > 0 &&
@@ -6797,6 +6828,27 @@
               renderCartDrawer();
               return;
             }
+            var precheckReceiptId = parseFirestoreReceiptId(state.receiptUploadState.url);
+            if (precheckReceiptId) {
+              try {
+                var rcSnap = await getDoc(doc(fbDb, 'depositReceipts', precheckReceiptId));
+                if (!rcSnap.exists() || (rcSnap.data() && rcSnap.data().ownerId !== state.authUser.uid)) {
+                  state.receiptUploadState = { uploading: false, url: '', key: '', error: null };
+                  state.placingOrder = false;
+                  state.orderActionError =
+                    'تعذر التحقق من صورة إيصال التحويل المحفوظة. يرجى إعادة رفع صورة الإيصال ثم الضغط على تثبيت الطلب.';
+                  renderCartDrawer();
+                  return;
+                }
+              } catch (rcErr) {
+                state.receiptUploadState = { uploading: false, url: '', key: '', error: null };
+                state.placingOrder = false;
+                state.orderActionError =
+                  'تعذر التحقق من صورة إيصال التحويل. يرجى إعادة رفع صورة الإيصال والمحاولة مجدداً.';
+                renderCartDrawer();
+                return;
+              }
+            }
           }
 
           var cleanCustomerName = String(state.deliveryProfile.fullName || '').trim().slice(0, 120);
@@ -6820,20 +6872,24 @@
             return;
           }
 
-          var safeTotalAfterDiscountIqd = Math.max(0, Math.round(Number(summary.finalIqd) || 0));
+          var safeTotalAfterDiscountIqd = Math.max(0, Math.trunc(Math.round(Number(summary.finalIqd) || 0)) || 0);
           var safeSubtotalOriginalIqd = Math.max(
             250,
             safeTotalAfterDiscountIqd,
-            Math.round(Number(summary.originalSubtotalIqd) || 0)
+            Math.trunc(Math.round(Number(summary.originalSubtotalIqd) || 0)) || 0
           );
           var safeTotalAfterDiscountUsd = Number.isFinite(Number(summary.finalUsd))
             ? Math.max(0, Math.min(100000, Math.round(Number(summary.finalUsd) * 100) / 100))
             : 0;
           var safeFirstOrderDiscountIqd = Math.max(
             0,
-            Math.round(Number(summary.firstOrderDiscountIqd || 0))
+            Math.trunc(Math.round(Number(summary.firstOrderDiscountIqd || 0))) || 0
           );
-          var safeWalletUsedIqd = Math.max(0, Math.round(Number(summary.walletUsedIqd || 0)));
+          var safeWalletUsedIqd = Math.max(
+            0,
+            Math.trunc(Math.round(Number(summary.walletUsedIqd || 0))) || 0
+          );
+          var safeDepositAmountIqd = Math.max(0, Math.trunc(Math.round(depositIqd)) || 0);
 
           renderCartDrawer();
 
@@ -6853,6 +6909,10 @@
                 Math.random().toString(36).slice(2, 6).toUpperCase();
           var path = 'orders/' + orderId;
 
+          var normalizedItems = state.cartItems
+            .slice(0, 40)
+            .map(normalizeCartItemForFirestore);
+
           var orderPayload = {
             orderId: orderId,
             ownerId: state.authUser.uid,
@@ -6862,10 +6922,8 @@
             district: cleanDistrict,
             fullAddress: cleanFullAddress,
             notes: cleanNotes,
-            items: state.cartItems
-              .slice(0, 40)
-              .map(normalizeCartItemForFirestore),
-            totalCount: Math.max(1, Math.min(500, Math.round(summary.totalCount))),
+            items: normalizedItems,
+            totalCount: Math.max(1, Math.min(500, Math.trunc(Math.round(Number(summary.totalCount) || 1)) || 1)),
             subtotalOriginalIqd: safeSubtotalOriginalIqd,
             totalAfterDiscountIqd: safeTotalAfterDiscountIqd,
             totalAfterDiscountUsd: safeTotalAfterDiscountUsd,
@@ -6874,7 +6932,7 @@
             firstOrderDiscountIqd: safeFirstOrderDiscountIqd,
             walletUsedIqd: safeWalletUsedIqd,
             depositPercent: 25,
-            depositAmountIqd: Math.max(0, Math.round(depositIqd)),
+            depositAmountIqd: safeDepositAmountIqd,
             paymentMethod: method,
             status: 'pending',
             createdAt: serverTimestamp(),
@@ -6885,7 +6943,7 @@
           } else if (method !== 'wallet') {
             var proofUrl = String(state.receiptUploadState.url || '').trim().slice(0, 500);
             var parsedReceiptKey = parseFirestoreReceiptId(proofUrl);
-            var proofKey = String(state.receiptUploadState.key || parsedReceiptKey || '').trim().slice(0, 300);
+            var proofKey = String(parsedReceiptKey || state.receiptUploadState.key || '').trim().slice(0, 300);
             orderPayload.receiptImageUrl = proofUrl;
             if (proofKey) {
               orderPayload.receiptImageKey = proofKey;
@@ -6899,11 +6957,11 @@
               orderPayload.referralDiscountPercent = REFERRAL_PERCENT;
               orderPayload.referralDiscountIqd = Math.max(
                 0,
-                Math.round(Number(summary.promoDiscountIqd || 0))
+                Math.trunc(Math.round(Number(summary.promoDiscountIqd || 0))) || 0
               );
               orderPayload.referralRewardIqd = Math.max(
                 0,
-                Math.round(Number(summary.referralRewardIqd || 0))
+                Math.trunc(Math.round(Number(summary.referralRewardIqd || 0))) || 0
               );
               orderPayload.referralCredited = false;
             } else {
@@ -6922,7 +6980,7 @@
 
             if (needsUserReservation && state.userAccountDoc) {
               writeStage = 'account';
-              var newWallet = Math.max(0, Math.round(walletBal - safeWalletUsedIqd));
+              var newWallet = Math.max(0, Math.trunc(Math.round(walletBal - safeWalletUsedIqd)) || 0);
               var nextFirstOrderUsed =
                 state.userAccountDoc.firstOrderUsed === true ||
                 orderPayload.firstOrderDiscountPercent === 10;
@@ -6979,10 +7037,49 @@
             await loadCustomerOrders();
             showToast('تم تثبيت طلبك #' + orderId + ' وإفراغ السلة بنجاح');
           } catch (error) {
-            state.orderActionError =
+            var friendlyError =
               writeStage === 'account'
                 ? 'تعذر تحديث رصيد أو خصم الطلب الأول في حسابك قبل حفظ الطلب. يرجى تحديث الصفحة والمحاولة مجدداً.'
                 : mapFirestoreErrorToArabic(error);
+
+            if (writeStage === 'order' && /permission|PERMISSION_DENIED/i.test((error && error.message) || '')) {
+              try {
+                var tokRes = await state.authUser.getIdTokenResult(true);
+                if (!tokRes || !tokRes.claims || tokRes.claims.email_verified !== true) {
+                  friendlyError = 'يرجى تأكيد البريد الإلكتروني لحسابك ثم تسجيل الخروج وإعادة الدخول.';
+                } else {
+                  var liveUserSnap = await getDoc(doc(fbDb, 'users', state.authUser.uid));
+                  var liveUser = liveUserSnap.exists() ? liveUserSnap.data() : null;
+                  if (
+                    orderPayload.firstOrderDiscountPercent === 10 &&
+                    (!liveUser || liveUser.firstOrderUsed !== true || liveUser.lastFirstOrderId !== orderId)
+                  ) {
+                    if (liveUser) {
+                      state.userAccountDoc.firstOrderUsed = liveUser.firstOrderUsed === true;
+                      state.userAccountDoc.lastFirstOrderId = liveUser.lastFirstOrderId ? String(liveUser.lastFirstOrderId) : '';
+                    }
+                    friendlyError = 'تم تحديث حالة خصم الطلب الأول في حسابك. يرجى الضغط على «تثبيت الطلب» مرة أخرى الآن.';
+                  } else if (
+                    orderPayload.walletUsedIqd > 0 &&
+                    (!liveUser || liveUser.lastWalletOrderId !== orderId || Number(liveUser.lastWalletOrderDeductedIqd) !== orderPayload.walletUsedIqd)
+                  ) {
+                    if (liveUser && typeof liveUser.walletBalanceIqd === 'number') {
+                      state.userAccountDoc.walletBalanceIqd = Math.max(0, Math.round(liveUser.walletBalanceIqd));
+                    }
+                    state.useWalletBalance = false;
+                    friendlyError = 'تم تحديث رصيد المحفظة في حسابك. يرجى مراجعة المبلغ والضغط على «تثبيت الطلب» مرة أخرى.';
+                  } else if (orderPayload.receiptImageKey && parseFirestoreReceiptId(orderPayload.receiptImageUrl)) {
+                    var liveRcSnap = await getDoc(doc(fbDb, 'depositReceipts', orderPayload.receiptImageKey));
+                    if (!liveRcSnap.exists() || (liveRcSnap.data() && liveRcSnap.data().ownerId !== state.authUser.uid)) {
+                      state.receiptUploadState = { uploading: false, url: '', key: '', error: null };
+                      friendlyError = 'تعذر ربط صورة إيصال التحويل بالطلب. يرجى إعادة رفع صورة الإيصال ثم الضغط على «تثبيت الطلب».';
+                    }
+                  }
+                }
+              } catch (diagErr) {}
+            }
+
+            state.orderActionError = friendlyError;
             try {
               handleFirestoreError(
                 error,

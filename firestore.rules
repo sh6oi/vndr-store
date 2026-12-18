@@ -60,22 +60,24 @@ service cloud.firestore {
         && id.matches('^RC[A-Z0-9]{6,48}$');
     }
 
-    function isValidR2ReceiptUrl(url) {
-      return url is string
-        && url.size() >= 10
-        && url.size() <= 500
-        && url.matches('^https://asiaex-image-api\\.goosiq10\\.workers\\.dev/image/[a-zA-Z0-9_.\\-/%]+$');
-    }
-
     function isValidFirestoreReceiptUrl(url) {
       return url is string
         && url.size() >= 18
         && url.size() <= 64
-        && url.matches('^receipt://RC[A-Z0-9]{6,48}$');
+        && url[0:10] == 'receipt://'
+        && isValidReceiptDocId(url[10:url.size()]);
+    }
+
+    function isValidR2ReceiptUrl(url) {
+      return url is string
+        && url.size() >= 48
+        && url.size() <= 500
+        && url[0:48] == 'https://asiaex-image-api.goosiq10.workers.dev/im'
+        && url.matches('^https://asiaex-image-api[.]goosiq10[.]workers[.]dev/image/[a-zA-Z0-9_./%-]+$');
     }
 
     function isValidReceiptUrl(url) {
-      return isValidR2ReceiptUrl(url) || isValidFirestoreReceiptUrl(url);
+      return isValidFirestoreReceiptUrl(url) || isValidR2ReceiptUrl(url);
     }
 
     function isValidDepositReceipt(data, receiptId) {
@@ -423,14 +425,22 @@ service cloud.firestore {
 
     function isActiveCouponDoc(code) {
       return isValidCouponCode(code)
+        && exists(/databases/$(database)/documents/coupons/$(code))
         && get(/databases/$(database)/documents/coupons/$(code)).data.active == true;
     }
 
-    function isValidOrderReferralDoc(code, ownerId) {
-      let refDoc = get(/databases/$(database)/documents/referrals/$(code)).data;
+    function isValidOrderReferralDocData(refDoc, ownerId) {
       return refDoc.active == true
         && refDoc.ownerId == ownerId
         && refDoc.ownerId != request.auth.uid;
+    }
+
+    function isValidOrderReferralDoc(code, ownerId) {
+      return exists(/databases/$(database)/documents/referrals/$(code))
+        && isValidOrderReferralDocData(
+          get(/databases/$(database)/documents/referrals/$(code)).data,
+          ownerId
+        );
     }
 
     function isValidOrderPromoRef(data) {
@@ -442,26 +452,42 @@ service cloud.firestore {
         ));
     }
 
-    function isValidOrderUserAtomicState(orderId, data) {
-      let needsWallet = ('walletUsedIqd' in data) && data.walletUsedIqd > 0;
-      let needsFirst = ('firstOrderDiscountPercent' in data) && data.firstOrderDiscountPercent == 10;
-      return (!needsWallet && !needsFirst) || checkOrderUserReservation(orderId, data, needsWallet, needsFirst);
+    function checkOrderUserReservationData(userDoc, orderId, data) {
+      return (
+          !('walletUsedIqd' in data)
+          || data.walletUsedIqd == 0
+          || (
+            ('lastWalletOrderId' in userDoc)
+            && userDoc.lastWalletOrderId == orderId
+            && ('lastWalletOrderDeductedIqd' in userDoc)
+            && userDoc.lastWalletOrderDeductedIqd == data.walletUsedIqd
+          )
+        )
+        && (
+          !('firstOrderDiscountPercent' in data)
+          || data.firstOrderDiscountPercent == 0
+          || (
+            ('firstOrderUsed' in userDoc)
+            && userDoc.firstOrderUsed == true
+            && ('lastFirstOrderId' in userDoc)
+            && userDoc.lastFirstOrderId == orderId
+          )
+        );
     }
 
-    function checkOrderUserReservation(orderId, data, needsWallet, needsFirst) {
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return (!needsWallet || (
-          ('lastWalletOrderId' in userDoc)
-          && userDoc.lastWalletOrderId == orderId
-          && ('lastWalletOrderDeductedIqd' in userDoc)
-          && userDoc.lastWalletOrderDeductedIqd == data.walletUsedIqd
-        ))
-        && (!needsFirst || (
-          ('firstOrderUsed' in userDoc)
-          && userDoc.firstOrderUsed == true
-          && ('lastFirstOrderId' in userDoc)
-          && userDoc.lastFirstOrderId == orderId
-        ));
+    function isValidOrderUserAtomicState(orderId, data) {
+      return (
+          (!('walletUsedIqd' in data) || data.walletUsedIqd == 0)
+          && (!('firstOrderDiscountPercent' in data) || data.firstOrderDiscountPercent == 0)
+        )
+        || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && checkOrderUserReservationData(
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data,
+            orderId,
+            data
+          )
+        );
     }
 
     function isValidOrderReceiptProof(data) {
@@ -471,6 +497,7 @@ service cloud.firestore {
           ('receiptImageKey' in data)
           && isValidReceiptDocId(data.receiptImageKey)
           && data.receiptImageUrl == ('receipt://' + data.receiptImageKey)
+          && exists(/databases/$(database)/documents/depositReceipts/$(data.receiptImageKey))
           && get(/databases/$(database)/documents/depositReceipts/$(data.receiptImageKey)).data.ownerId == request.auth.uid
         );
     }
