@@ -64,7 +64,7 @@ service cloud.firestore {
       return url is string
         && url.size() >= 10
         && url.size() <= 500
-        && url.matches('^https://asiaex-image-api\\.goosiq10\\.workers\\.dev/image/[a-zA-Z0-9_.\\-/]+$');
+        && url.matches('^https://asiaex-image-api\\.goosiq10\\.workers\\.dev/image/[a-zA-Z0-9_.\\-/%]+$');
     }
 
     function isValidFirestoreReceiptUrl(url) {
@@ -239,8 +239,8 @@ service cloud.firestore {
             && data.depositAmountIqd <= 10000
             && (data.totalAfterDiscountIqd <= 4000
               ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 600
-                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 600))
+              : (data.depositAmountIqd * 4 >= data.totalAfterDiscountIqd - 2400
+                && data.depositAmountIqd * 4 <= data.totalAfterDiscountIqd + 2400))
             && 'asiacellCardNumber' in data
             && data.asiacellCardNumber is string
             && data.asiacellCardNumber.size() >= 6
@@ -253,8 +253,8 @@ service cloud.firestore {
             && data.depositAmountIqd >= 250
             && (data.totalAfterDiscountIqd <= 4000
               ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 600
-                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 600))
+              : (data.depositAmountIqd * 4 >= data.totalAfterDiscountIqd - 2400
+                && data.depositAmountIqd * 4 <= data.totalAfterDiscountIqd + 2400))
             && 'receiptImageUrl' in data
             && isValidReceiptUrl(data.receiptImageUrl)
           )
@@ -296,12 +296,12 @@ service cloud.firestore {
         && (!('shippingFeeIqd' in data) || (data.shippingFeeIqd is int && data.shippingFeeIqd == 0))
         && (!('promoCode' in data) || !('referralCode' in data))
         && (!('firstOrderDiscountPercent' in data) || (data.firstOrderDiscountPercent is int && data.firstOrderDiscountPercent in [0, 10]))
-        && (!('firstOrderDiscountIqd' in data) || (data.firstOrderDiscountIqd is number && data.firstOrderDiscountIqd >= 0 && data.firstOrderDiscountIqd <= data.subtotalOriginalIqd * 0.11 + 100))
+        && (!('firstOrderDiscountIqd' in data) || (data.firstOrderDiscountIqd is number && data.firstOrderDiscountIqd >= 0 && data.firstOrderDiscountIqd * 100 <= data.subtotalOriginalIqd * 11 + 10000))
         && (!('promoCode' in data) || isValidCouponCode(data.promoCode))
         && (!('referralCode' in data) || isValidReferralCodeStr(data.referralCode))
         && (!('referralOwnerId' in data) || isValidId(data.referralOwnerId))
         && (!('referralDiscountPercent' in data) || (data.referralDiscountPercent is int && data.referralDiscountPercent in [0, 5]))
-        && (!('referralDiscountIqd' in data) || (data.referralDiscountIqd is number && data.referralDiscountIqd >= 0 && data.referralDiscountIqd <= data.subtotalOriginalIqd * 0.06 + 100))
+        && (!('referralDiscountIqd' in data) || (data.referralDiscountIqd is number && data.referralDiscountIqd >= 0 && data.referralDiscountIqd * 100 <= data.subtotalOriginalIqd * 6 + 10000))
         && (
           (!('referralCode' in data) && (!('referralRewardIqd' in data) || data.referralRewardIqd == 0))
           ||
@@ -311,9 +311,9 @@ service cloud.firestore {
             && data.referralRewardIqd is int
             && data.referralRewardIqd >= 0
             && (
-              (!('walletUsedIqd' in data) && data.referralRewardIqd <= int(data.totalAfterDiscountIqd * 0.04) + 100)
+              (!('walletUsedIqd' in data) && data.referralRewardIqd * 100 <= data.totalAfterDiscountIqd * 4 + 10000)
               ||
-              (('walletUsedIqd' in data) && data.walletUsedIqd is int && data.referralRewardIqd <= int((data.totalAfterDiscountIqd + data.walletUsedIqd) * 0.04) + 100)
+              (('walletUsedIqd' in data) && data.walletUsedIqd is int && data.referralRewardIqd * 100 <= (data.totalAfterDiscountIqd + data.walletUsedIqd) * 4 + 10000)
             )
           )
         )
@@ -386,8 +386,6 @@ service cloud.firestore {
     }
 
     function isValidUserOrderBatchUpdate(userId) {
-      let orderPath = /databases/$(database)/documents/orders/$(incoming().lastWalletOrderId);
-      let afterOrder = getAfter(orderPath).data;
       return isOwner(userId)
         && ('referralCode' in existing())
         && ('walletBalanceIqd' in existing())
@@ -396,6 +394,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId', 'updatedAt'
         ])
+        && incoming().walletBalanceIqd is int
         && incoming().walletBalanceIqd <= existing().walletBalanceIqd
         && incoming().walletBalanceIqd >= 0
         && (
@@ -404,33 +403,28 @@ service cloud.firestore {
         )
         && ('lastWalletOrderId' in incoming())
         && isValidId(incoming().lastWalletOrderId)
-        && !exists(orderPath)
-        && existsAfter(orderPath)
-        && afterOrder.ownerId == userId
-        && afterOrder.walletUsedIqd == (existing().walletBalanceIqd - incoming().walletBalanceIqd)
-        && (
-          !(existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
-          || afterOrder.firstOrderDiscountPercent == 10
-        );
+        && (!('lastWalletOrderId' in existing()) || incoming().lastWalletOrderId != existing().lastWalletOrderId);
+    }
+
+    function isActiveCouponDoc(code) {
+      return isValidCouponCode(code)
+        && get(/databases/$(database)/documents/coupons/$(code)).data.active == true;
+    }
+
+    function isValidOrderReferralDoc(code, ownerId) {
+      let refDoc = get(/databases/$(database)/documents/referrals/$(code)).data;
+      return refDoc.active == true
+        && refDoc.ownerId == ownerId
+        && refDoc.ownerId != request.auth.uid;
     }
 
     function isValidOrderPromoRef(data) {
-      let couponOk = !('promoCode' in data) || (
-        isValidCouponCode(data.promoCode)
-        && get(/databases/$(database)/documents/coupons/$(data.promoCode)).data.active == true
-      );
-      let referralOk = !('referralCode' in data) || (
-        ('referralOwnerId' in data)
-        && isValidOrderReferralDoc(data)
-      );
-      return couponOk && referralOk;
-    }
-
-    function isValidOrderReferralDoc(data) {
-      let refDoc = get(/databases/$(database)/documents/referrals/$(data.referralCode)).data;
-      return refDoc.active == true
-        && refDoc.ownerId == data.referralOwnerId
-        && refDoc.ownerId != request.auth.uid;
+      return (!('promoCode' in data) || isActiveCouponDoc(data.promoCode))
+        && (!('referralCode' in data) || (
+          ('referralOwnerId' in data)
+          && isValidReferralCodeStr(data.referralCode)
+          && isValidOrderReferralDoc(data.referralCode, data.referralOwnerId)
+        ));
     }
 
     function isValidOrderUserAtomicState(orderId, data) {
@@ -443,14 +437,17 @@ service cloud.firestore {
       let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
       let beforeUser = get(userPath).data;
       let afterUser = getAfter(userPath).data;
-      return afterUser.lastWalletOrderId == orderId
+      return ('lastWalletOrderId' in afterUser)
+        && afterUser.lastWalletOrderId == orderId
         && (!needsWallet || (
           ('walletBalanceIqd' in beforeUser)
+          && ('walletBalanceIqd' in afterUser)
           && beforeUser.walletBalanceIqd >= data.walletUsedIqd
           && afterUser.walletBalanceIqd == (beforeUser.walletBalanceIqd - data.walletUsedIqd)
         ))
         && (!needsFirst || (
           ('firstOrderUsed' in beforeUser)
+          && ('firstOrderUsed' in afterUser)
           && beforeUser.firstOrderUsed == false
           && afterUser.firstOrderUsed == true
         ));

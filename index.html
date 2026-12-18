@@ -4758,7 +4758,7 @@
             typeof url === 'string' &&
             url.length >= 10 &&
             url.length <= 500 &&
-            /^https:\/\/asiaex-image-api\.goosiq10\.workers\.dev\/image\/[a-zA-Z0-9_.\-/]+$/.test(
+            /^https:\/\/asiaex-image-api\.goosiq10\.workers\.dev\/image\/[a-zA-Z0-9_.\-/%]+$/.test(
               url.trim()
             )
           );
@@ -6770,6 +6770,42 @@
             }
           }
 
+          var cleanCustomerName = String(state.deliveryProfile.fullName || '').trim().slice(0, 120);
+          var cleanPhone = String(state.deliveryProfile.phone || '').trim().replace(/\s+/g, '');
+          var cleanGovernorate = String(state.deliveryProfile.governorate || '').trim();
+          var cleanDistrict = String(state.deliveryProfile.district || '').trim().slice(0, 120);
+          var cleanFullAddress = String(state.deliveryProfile.fullAddress || '').trim().slice(0, 300);
+          var cleanNotes = String(state.deliveryProfile.notes || '').trim().slice(0, 250);
+
+          if (
+            cleanCustomerName.length < 2 ||
+            !/^07[0-9]{9}$/.test(cleanPhone) ||
+            IRAQI_GOVERNORATES.indexOf(cleanGovernorate) === -1 ||
+            cleanDistrict.length < 2 ||
+            cleanFullAddress.length < 5
+          ) {
+            state.placingOrder = false;
+            state.orderActionError =
+              'بيانات عنوان التوصيل المحفوظة غير مكتملة (يرجى التأكد من الاسم، رقم الهاتف العراقي 07xxxxxxxxx، المحافظة، المنطقة، والعنوان الكامل من قائمة الحساب).';
+            renderCartDrawer();
+            return;
+          }
+
+          var safeTotalAfterDiscountIqd = Math.max(0, Math.round(Number(summary.finalIqd) || 0));
+          var safeSubtotalOriginalIqd = Math.max(
+            250,
+            safeTotalAfterDiscountIqd,
+            Math.round(Number(summary.originalSubtotalIqd) || 0)
+          );
+          var safeTotalAfterDiscountUsd = Number.isFinite(Number(summary.finalUsd))
+            ? Math.max(0, Math.min(100000, Math.round(Number(summary.finalUsd) * 100) / 100))
+            : 0;
+          var safeFirstOrderDiscountIqd = Math.max(
+            0,
+            Math.round(Number(summary.firstOrderDiscountIqd || 0))
+          );
+          var safeWalletUsedIqd = Math.max(0, Math.round(Number(summary.walletUsedIqd || 0)));
+
           renderCartDrawer();
 
           var orderId =
@@ -6781,25 +6817,25 @@
           var orderPayload = {
             orderId: orderId,
             ownerId: state.authUser.uid,
-            customerName: String(state.deliveryProfile.fullName).slice(0, 120),
-            phone: String(state.deliveryProfile.phone),
-            governorate: String(state.deliveryProfile.governorate),
-            district: String(state.deliveryProfile.district).slice(0, 120),
-            fullAddress: String(state.deliveryProfile.fullAddress).slice(0, 300),
-            notes: String(state.deliveryProfile.notes || '').slice(0, 250),
+            customerName: cleanCustomerName,
+            phone: cleanPhone,
+            governorate: cleanGovernorate,
+            district: cleanDistrict,
+            fullAddress: cleanFullAddress,
+            notes: cleanNotes,
             items: state.cartItems
               .slice(0, 40)
               .map(normalizeCartItemForFirestore),
             totalCount: Math.max(1, Math.min(500, Math.round(summary.totalCount))),
-            subtotalOriginalIqd: Number(summary.originalSubtotalIqd),
-            totalAfterDiscountIqd: Number(summary.finalIqd),
-            totalAfterDiscountUsd: Number(summary.finalUsd),
+            subtotalOriginalIqd: safeSubtotalOriginalIqd,
+            totalAfterDiscountIqd: safeTotalAfterDiscountIqd,
+            totalAfterDiscountUsd: safeTotalAfterDiscountUsd,
             shippingFeeIqd: 0,
-            firstOrderDiscountPercent: summary.firstOrderDiscountPercent,
-            firstOrderDiscountIqd: Number(summary.firstOrderDiscountIqd || 0),
-            walletUsedIqd: Math.round(Number(summary.walletUsedIqd || 0)),
+            firstOrderDiscountPercent: summary.firstOrderDiscountPercent === 10 ? 10 : 0,
+            firstOrderDiscountIqd: safeFirstOrderDiscountIqd,
+            walletUsedIqd: safeWalletUsedIqd,
             depositPercent: 25,
-            depositAmountIqd: depositIqd,
+            depositAmountIqd: Math.max(0, Math.round(depositIqd)),
             paymentMethod: method,
             status: 'pending',
             createdAt: serverTimestamp(),
@@ -6816,29 +6852,36 @@
               orderPayload.receiptImageKey = proofKey;
             }
           }
-          if (state.appliedPromo && state.appliedPromo.code && String(state.appliedPromo.code).length <= 24) {
+          if (state.appliedPromo && state.appliedPromo.code && String(state.appliedPromo.code).trim().length <= 24) {
+            var cleanPromoCode = String(state.appliedPromo.code).trim().toUpperCase();
             if (state.appliedPromo.isReferral && state.appliedPromo.ownerId) {
-              orderPayload.referralCode = String(state.appliedPromo.code);
-              orderPayload.referralOwnerId = String(state.appliedPromo.ownerId);
+              orderPayload.referralCode = cleanPromoCode;
+              orderPayload.referralOwnerId = String(state.appliedPromo.ownerId).trim();
               orderPayload.referralDiscountPercent = REFERRAL_PERCENT;
-              orderPayload.referralDiscountIqd = Number(summary.promoDiscountIqd || 0);
-              orderPayload.referralRewardIqd = Math.round(Number(summary.referralRewardIqd || 0));
+              orderPayload.referralDiscountIqd = Math.max(
+                0,
+                Math.round(Number(summary.promoDiscountIqd || 0))
+              );
+              orderPayload.referralRewardIqd = Math.max(
+                0,
+                Math.round(Number(summary.referralRewardIqd || 0))
+              );
               orderPayload.referralCredited = false;
             } else {
-              orderPayload.promoCode = String(state.appliedPromo.code);
+              orderPayload.promoCode = cleanPromoCode;
             }
           }
 
           try {
             var needsAtomicUserUpdate =
-              summary.walletUsedIqd > 0 || summary.firstOrderDiscountPercent === 10;
+              safeWalletUsedIqd > 0 || orderPayload.firstOrderDiscountPercent === 10;
 
             if (needsAtomicUserUpdate && state.userAccountDoc) {
               var batch = writeBatch(fbDb);
-              var newWallet = Math.max(0, walletBal - summary.walletUsedIqd);
+              var newWallet = Math.max(0, Math.round(walletBal - safeWalletUsedIqd));
               var nextFirstOrderUsed =
                 state.userAccountDoc.firstOrderUsed === true ||
-                summary.firstOrderDiscountPercent === 10;
+                orderPayload.firstOrderDiscountPercent === 10;
 
               batch.update(doc(fbDb, 'users', state.authUser.uid), {
                 walletBalanceIqd: newWallet,
