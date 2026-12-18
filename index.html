@@ -4927,7 +4927,7 @@
 
         function compressReceiptForFirestore(file) {
           return new Promise(function (resolve, reject) {
-            if (!file || !/^image\//i.test(file.type || '')) {
+            if (!file || (file.type && !/^image\//i.test(file.type))) {
               reject(new Error('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP).'));
               return;
             }
@@ -4944,6 +4944,7 @@
                   { maxDim: 780, quality: 0.58 },
                   { maxDim: 640, quality: 0.5 },
                   { maxDim: 520, quality: 0.44 },
+                  { maxDim: 420, quality: 0.36 },
                 ];
                 var canvas = document.createElement('canvas');
                 var ctx = canvas.getContext('2d');
@@ -6081,11 +6082,36 @@
           throw new Error('كود الخصم أو الدعوة غير موجود أو منتهي الصلاحية.');
         }
 
+        var cachedReceiptMode = null;
+
+        async function resolveReceiptUploadMode() {
+          if (cachedReceiptMode) return cachedReceiptMode;
+          try {
+            var modeRes = await fetch('./api/r2/mode', { cache: 'no-store' });
+            if (modeRes.ok) {
+              var modeData = await modeRes.json();
+              if (modeData && (modeData.receiptMode === 'r2' || modeData.receiptMode === 'firestore')) {
+                cachedReceiptMode = modeData.receiptMode;
+                return cachedReceiptMode;
+              }
+            }
+          } catch (e) {}
+          return 'firestore';
+        }
+
         async function uploadImageToR2(file, purpose) {
           if (!state.authUser) {
             throw new Error('يرجى تسجيل الدخول أولاً لرفع الصورة.');
           }
           var cleanPurpose = purpose === 'product' ? 'product' : 'receipt';
+
+          if (cleanPurpose === 'receipt') {
+            var mode = await resolveReceiptUploadMode();
+            if (mode !== 'r2') {
+              return await uploadReceiptToFirestoreVault(file);
+            }
+          }
+
           var compressed = await compressImageForR2(file);
           var idToken = await state.authUser.getIdToken();
           var formData = new FormData();
@@ -6109,14 +6135,12 @@
               return { url: String(data.url), key: String(data.key || '') };
             }
 
-            var canUseReceiptVault =
+            if (
               cleanPurpose === 'receipt' &&
-              (res.status === 503 ||
-                res.status === 502 ||
-                (data &&
-                  (data.code === 'R2_NOT_CONFIGURED' || data.code === 'R2_UNAVAILABLE')));
-
-            if (canUseReceiptVault) {
+              ((data && (data.code === 'R2_NOT_CONFIGURED' || data.code === 'R2_UNAVAILABLE')) ||
+                (res.status !== 401 && res.status !== 403 && res.status !== 400))
+            ) {
+              cachedReceiptMode = 'firestore';
               return await uploadReceiptToFirestoreVault(file);
             }
 
@@ -6124,7 +6148,11 @@
               (data && data.error) || 'تعذر رفع الصورة. يرجى المحاولة مرة أخرى.'
             );
           } catch (err) {
-            if (cleanPurpose === 'receipt' && err && err.name === 'TypeError') {
+            if (
+              cleanPurpose === 'receipt' &&
+              (!err || !err.message || err.name === 'TypeError' || /R2_ADMIN_TOKEN|R2/i.test(err.message))
+            ) {
+              cachedReceiptMode = 'firestore';
               return await uploadReceiptToFirestoreVault(file);
             }
             throw err;

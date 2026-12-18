@@ -1001,6 +1001,13 @@ async function startServer() {
     }
   };
 
+  app.get('/api/r2/mode', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      receiptMode: getR2AdminToken() ? 'r2' : 'firestore',
+    });
+  });
+
   app.get('/api/r2/status', sensitiveApiLimiter, async (req: Request, res: Response) => {
     const caller = await requireVerifiedFirebaseUser(req);
     if (!caller) {
@@ -1060,7 +1067,11 @@ async function startServer() {
       if (!r2Token) {
         res.status(503).json({
           code: 'R2_NOT_CONFIGURED',
-          error: 'خدمة تخزين الصور R2 غير مهيأة بعد: يرجى ضبط R2_ADMIN_TOKEN في متغيرات البيئة على الخادم.',
+          fallback: purpose === 'receipt' ? 'firestore' : undefined,
+          error:
+            purpose === 'receipt'
+              ? 'تعذر رفع الإيصال عبر R2، جاري الحفظ الآمن البديل.'
+              : 'خدمة تخزين الصور R2 غير مهيأة بعد: يرجى ضبط R2_ADMIN_TOKEN في متغيرات البيئة على الخادم.',
         });
         return;
       }
@@ -1417,8 +1428,17 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-store');
+          }
+        },
+      })
+    );
     app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
