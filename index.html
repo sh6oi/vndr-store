@@ -6704,15 +6704,29 @@
                 });
               if (gidList.length > 0) {
                 var tok = await state.authUser.getIdToken();
-                var vpRes = await fetch('./api/fender/verify-prices', {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer ' + tok,
-                  },
-                  body: JSON.stringify({ goodsIds: gidList }),
-                });
-                if (vpRes.ok) {
+                var vpController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                var vpTimer = vpController
+                  ? setTimeout(function () {
+                      try {
+                        vpController.abort();
+                      } catch (e) {}
+                    }, 3000)
+                  : null;
+                var vpRes;
+                try {
+                  vpRes = await fetch('./api/fender/verify-prices', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: 'Bearer ' + tok,
+                    },
+                    body: JSON.stringify({ goodsIds: gidList }),
+                    signal: vpController ? vpController.signal : undefined,
+                  });
+                } finally {
+                  if (vpTimer) clearTimeout(vpTimer);
+                }
+                if (vpRes && vpRes.ok) {
                   var vpData = await vpRes.json();
                   if (vpData && vpData.prices) {
                     for (var vi = 0; vi < state.cartItems.length; vi++) {

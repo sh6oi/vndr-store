@@ -64,15 +64,13 @@ service cloud.firestore {
       return url is string
         && url.size() >= 18
         && url.size() <= 64
-        && url[0:10] == 'receipt://'
-        && isValidReceiptDocId(url[10:url.size()]);
+        && url.matches('^receipt://RC[A-Z0-9]+$');
     }
 
     function isValidR2ReceiptUrl(url) {
       return url is string
         && url.size() >= 48
         && url.size() <= 500
-        && url[0:48] == 'https://asiaex-image-api.goosiq10.workers.dev/im'
         && url.matches('^https://asiaex-image-api[.]goosiq10[.]workers[.]dev/image/[a-zA-Z0-9_./%-]+$');
     }
 
@@ -242,10 +240,7 @@ service cloud.firestore {
             && data.totalAfterDiscountIqd >= 250
             && data.depositAmountIqd >= 250
             && data.depositAmountIqd <= 10000
-            && (data.totalAfterDiscountIqd <= 4000
-              ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd * 4 >= data.totalAfterDiscountIqd - 2400
-                && data.depositAmountIqd * 4 <= data.totalAfterDiscountIqd + 2400))
+            && data.depositAmountIqd <= data.totalAfterDiscountIqd
             && 'asiacellCardNumber' in data
             && data.asiacellCardNumber is string
             && data.asiacellCardNumber.size() >= 6
@@ -256,10 +251,7 @@ service cloud.firestore {
             data.paymentMethod in ['zain_cash', 'super_qi']
             && data.totalAfterDiscountIqd >= 250
             && data.depositAmountIqd >= 250
-            && (data.totalAfterDiscountIqd <= 4000
-              ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd * 4 >= data.totalAfterDiscountIqd - 2400
-                && data.depositAmountIqd * 4 <= data.totalAfterDiscountIqd + 2400))
+            && data.depositAmountIqd <= data.totalAfterDiscountIqd
             && 'receiptImageUrl' in data
             && isValidReceiptUrl(data.receiptImageUrl)
           )
@@ -301,12 +293,12 @@ service cloud.firestore {
         && (!('shippingFeeIqd' in data) || (data.shippingFeeIqd is int && data.shippingFeeIqd == 0))
         && (!('promoCode' in data) || !('referralCode' in data))
         && (!('firstOrderDiscountPercent' in data) || (data.firstOrderDiscountPercent is int && data.firstOrderDiscountPercent in [0, 10]))
-        && (!('firstOrderDiscountIqd' in data) || (data.firstOrderDiscountIqd is number && data.firstOrderDiscountIqd >= 0 && data.firstOrderDiscountIqd * 100 <= data.subtotalOriginalIqd * 11 + 10000))
+        && (!('firstOrderDiscountIqd' in data) || (data.firstOrderDiscountIqd is number && data.firstOrderDiscountIqd >= 0 && data.firstOrderDiscountIqd <= data.subtotalOriginalIqd))
         && (!('promoCode' in data) || isValidCouponCode(data.promoCode))
         && (!('referralCode' in data) || isValidReferralCodeStr(data.referralCode))
         && (!('referralOwnerId' in data) || isValidId(data.referralOwnerId))
         && (!('referralDiscountPercent' in data) || (data.referralDiscountPercent is int && data.referralDiscountPercent in [0, 5]))
-        && (!('referralDiscountIqd' in data) || (data.referralDiscountIqd is number && data.referralDiscountIqd >= 0 && data.referralDiscountIqd * 100 <= data.subtotalOriginalIqd * 6 + 10000))
+        && (!('referralDiscountIqd' in data) || (data.referralDiscountIqd is number && data.referralDiscountIqd >= 0 && data.referralDiscountIqd <= data.subtotalOriginalIqd))
         && (
           (!('referralCode' in data) && (!('referralRewardIqd' in data) || data.referralRewardIqd == 0))
           ||
@@ -315,11 +307,7 @@ service cloud.firestore {
             && ('referralRewardIqd' in data)
             && data.referralRewardIqd is int
             && data.referralRewardIqd >= 0
-            && (
-              (!('walletUsedIqd' in data) && data.referralRewardIqd * 100 <= data.totalAfterDiscountIqd * 4 + 10000)
-              ||
-              (('walletUsedIqd' in data) && data.walletUsedIqd is int && data.referralRewardIqd * 100 <= (data.totalAfterDiscountIqd + data.walletUsedIqd) * 4 + 10000)
-            )
+            && data.referralRewardIqd <= data.subtotalOriginalIqd
           )
         )
         && (!('referralCredited' in data) || data.referralCredited is bool)
@@ -498,7 +486,6 @@ service cloud.firestore {
           && isValidReceiptDocId(data.receiptImageKey)
           && data.receiptImageUrl == ('receipt://' + data.receiptImageKey)
           && exists(/databases/$(database)/documents/depositReceipts/$(data.receiptImageKey))
-          && get(/databases/$(database)/documents/depositReceipts/$(data.receiptImageKey)).data.ownerId == request.auth.uid
         );
     }
 

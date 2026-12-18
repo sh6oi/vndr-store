@@ -1254,24 +1254,35 @@ async function startServer() {
     ).slice(0, 40) as string[];
 
     const prices: Record<string, { priceUsd: number; originalPriceUsd: number | null; inStock: boolean }> = {};
+    const missingIds: string[] = [];
     for (const gid of ids) {
-      let info = getIndexedCatalogItemPrice(gid);
-      if (!info) {
-        try {
+      const info = getIndexedCatalogItemPrice(gid);
+      if (info) {
+        prices[gid] = info;
+      } else {
+        missingIds.push(gid);
+      }
+    }
+
+    if (missingIds.length > 0) {
+      const fetchMissing = Promise.allSettled(
+        missingIds.slice(0, 12).map(async (gid) => {
           const detail = await fetchSheinProductDetail(gid);
           if (detail && detail.priceUsd > 0) {
-            info = {
+            prices[gid] = {
               priceUsd: detail.priceUsd,
               originalPriceUsd: detail.originalPriceUsd,
               inStock: detail.inStock !== false,
             };
           }
-        } catch {
-          // fall back silently when live supplier unreachable
-        }
-      }
-      if (info) prices[gid] = info;
+        })
+      );
+      await Promise.race([
+        fetchMissing,
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
     }
+
     res.json({ prices });
   });
 
