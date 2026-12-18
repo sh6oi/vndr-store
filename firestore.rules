@@ -1,0 +1,563 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'goosiq10@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCouponCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 24 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidReferralCodeStr(code) {
+      return code is string && code.size() >= 4 && code.size() <= 24 && code.matches('^FN[A-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidIraqiPhone(phone) {
+      return phone is string && phone.size() == 11 && phone.matches('^07[0-9]{9}$');
+    }
+
+    function isValidIraqiGovernorate(gov) {
+      return gov is string && gov in [
+        'بغداد',
+        'البصرة',
+        'نينوى',
+        'أربيل',
+        'النجف',
+        'كربلاء',
+        'بابل',
+        'الأنبار',
+        'ديالى',
+        'كركوك',
+        'صلاح الدين',
+        'ذي قار',
+        'واسط',
+        'ميسان',
+        'المثنى',
+        'القادسية (الديوانية)',
+        'دهوك',
+        'السليمانية'
+      ];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'role', 'referralCode',
+          'walletBalanceIqd', 'firstOrderUsed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoUrl', 'role', 'referralCode',
+          'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.role == 'customer'
+        && isValidReferralCodeStr(data.referralCode)
+        && data.walletBalanceIqd is int && data.walletBalanceIqd >= 0 && data.walletBalanceIqd <= 50000000
+        && data.firstOrderUsed is bool
+        && (!('lastWalletOrderId' in data) || (isValidId(data.lastWalletOrderId) && data.lastWalletOrderId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralCodeDoc(data, code) {
+      return data.keys().hasAll([
+          'code', 'ownerId', 'ownerName', 'percent', 'active',
+          'totalUses', 'totalEarnedIqd', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'ownerId', 'ownerName', 'percent', 'active',
+          'totalUses', 'totalEarnedIqd', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code == code && isValidReferralCodeStr(data.code)
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.percent is int && data.percent == 5
+        && data.active is bool
+        && data.totalUses is int && data.totalUses >= 0 && data.totalUses <= 1000000
+        && data.totalEarnedIqd is int && data.totalEarnedIqd >= 0 && data.totalEarnedIqd <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'fullName', 'email', 'phone', 'governorate',
+          'district', 'fullAddress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fullName', 'email', 'phone', 'governorate',
+          'district', 'fullAddress', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && isValidIraqiPhone(data.phone)
+        && isValidIraqiGovernorate(data.governorate)
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 120
+        && data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 300
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 250))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCartItemList(items) {
+      return items is list
+        && items.size() <= 40
+        && (items.size() == 0 || (
+          items[0] is map
+          && items[0].keys().hasAll(['key', 'name', 'priceUsd', 'quantity'])
+          && items[0].name is string && items[0].name.size() >= 1 && items[0].name.size() <= 220
+          && items[0].priceUsd is number && items[0].priceUsd >= 0 && items[0].priceUsd <= 50000
+          && items[0].quantity is int && items[0].quantity >= 1 && items[0].quantity <= 99
+        ));
+    }
+
+    function isValidUserCart(data, userId) {
+      return data.keys().hasAll(['ownerId', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'items', 'promoCode', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidCartItemList(data.items)
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 24))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderPayment(data) {
+      return data.paymentMethod is string
+        && data.paymentMethod in ['zain_cash', 'super_qi', 'asiacell', 'wallet']
+        && data.depositPercent is int && data.depositPercent == 25
+        && data.depositAmountIqd is int && data.depositAmountIqd >= 0 && data.depositAmountIqd <= 50000000
+        && (
+          (
+            data.paymentMethod == 'wallet'
+            && data.depositAmountIqd == 0
+            && data.totalAfterDiscountIqd == 0
+            && ('walletUsedIqd' in data)
+            && data.walletUsedIqd is int
+            && data.walletUsedIqd > 0
+          )
+          ||
+          (
+            data.paymentMethod == 'asiacell'
+            && data.depositAmountIqd <= 10000
+            && 'asiacellCardNumber' in data
+            && data.asiacellCardNumber is string
+            && data.asiacellCardNumber.size() >= 6
+            && data.asiacellCardNumber.size() <= 40
+          )
+          ||
+          (
+            data.paymentMethod in ['zain_cash', 'super_qi']
+            && 'receiptImageUrl' in data
+            && data.receiptImageUrl is string
+            && data.receiptImageUrl.size() >= 10
+            && data.receiptImageUrl.size() <= 500
+          )
+        );
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'ownerId', 'customerName', 'phone', 'governorate',
+          'district', 'fullAddress', 'items', 'totalCount',
+          'subtotalOriginalIqd', 'totalAfterDiscountIqd', 'totalAfterDiscountUsd',
+          'depositPercent', 'depositAmountIqd', 'paymentMethod',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'ownerId', 'customerName', 'phone', 'governorate',
+          'district', 'fullAddress', 'notes', 'items', 'totalCount',
+          'subtotalOriginalIqd', 'totalAfterDiscountIqd', 'totalAfterDiscountUsd',
+          'shippingFeeIqd', 'firstOrderDiscountPercent', 'firstOrderDiscountIqd',
+          'promoCode', 'referralCode', 'referralOwnerId', 'referralDiscountPercent',
+          'referralDiscountIqd', 'referralRewardIqd', 'referralCredited', 'walletUsedIqd',
+          'depositPercent', 'depositAmountIqd', 'paymentMethod',
+          'receiptImageUrl', 'receiptImageKey', 'asiacellCardNumber', 'adminNotes',
+          'status', 'depositConfirmedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.orderId is string && data.orderId == orderId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && isValidIraqiPhone(data.phone)
+        && isValidIraqiGovernorate(data.governorate)
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 120
+        && data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 300
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 250))
+        && data.items is list && data.items.size() >= 1 && isValidCartItemList(data.items)
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 500
+        && data.subtotalOriginalIqd is number && data.subtotalOriginalIqd >= 0
+        && data.totalAfterDiscountIqd is number && data.totalAfterDiscountIqd >= 0
+        && data.totalAfterDiscountUsd is number && data.totalAfterDiscountUsd >= 0
+        && (!('shippingFeeIqd' in data) || (data.shippingFeeIqd is int && data.shippingFeeIqd == 0))
+        && (!('firstOrderDiscountPercent' in data) || (data.firstOrderDiscountPercent is int && data.firstOrderDiscountPercent in [0, 10]))
+        && (!('firstOrderDiscountIqd' in data) || (data.firstOrderDiscountIqd is number && data.firstOrderDiscountIqd >= 0))
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 24))
+        && (!('referralCode' in data) || isValidReferralCodeStr(data.referralCode))
+        && (!('referralOwnerId' in data) || isValidId(data.referralOwnerId))
+        && (!('referralDiscountPercent' in data) || (data.referralDiscountPercent is int && data.referralDiscountPercent in [0, 5]))
+        && (!('referralDiscountIqd' in data) || (data.referralDiscountIqd is number && data.referralDiscountIqd >= 0))
+        && (!('referralRewardIqd' in data) || (data.referralRewardIqd is int && data.referralRewardIqd >= 0 && data.referralRewardIqd <= 5000000))
+        && (!('referralCredited' in data) || data.referralCredited is bool)
+        && (!('walletUsedIqd' in data) || (data.walletUsedIqd is int && data.walletUsedIqd >= 0 && data.walletUsedIqd <= 50000000))
+        && (!('receiptImageUrl' in data) || (data.receiptImageUrl is string && data.receiptImageUrl.size() <= 500))
+        && (!('receiptImageKey' in data) || (data.receiptImageKey is string && data.receiptImageKey.size() <= 300))
+        && (!('asiacellCardNumber' in data) || (data.asiacellCardNumber is string && data.asiacellCardNumber.size() <= 40))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 400))
+        && data.status is string && data.status in ['pending', 'deposit_verified', 'confirmed', 'shipped', 'delivered', 'cancelled']
+        && (!('depositConfirmedAt' in data) || data.depositConfirmedAt == null || data.depositConfirmedAt is timestamp)
+        && isValidOrderPayment(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCoupon(data, code) {
+      return data.keys().hasAll(['code', 'percent', 'label', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'percent', 'label', 'active', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code == code && isValidCouponCode(data.code)
+        && data.percent is int && data.percent >= 1 && data.percent <= 80
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminProduct(data, productId) {
+      return data.keys().hasAll([
+          'goodsId', 'name', 'categoryName', 'channelId',
+          'imageUrl', 'priceIqd', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'goodsId', 'sku', 'name', 'categoryName', 'channelId',
+          'imageUrl', 'imageKey', 'priceIqd', 'originalPriceIqd',
+          'colors', 'sizes', 'description', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.goodsId is string && data.goodsId == productId && isValidId(data.goodsId)
+        && (!('sku' in data) || (data.sku is string && data.sku.size() <= 64))
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 220
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
+        && data.channelId is string && data.channelId.size() >= 1 && data.channelId.size() <= 40
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 500
+        && (!('imageKey' in data) || (data.imageKey is string && data.imageKey.size() <= 300))
+        && data.priceIqd is int && data.priceIqd >= 250 && data.priceIqd <= 100000000
+        && (!('originalPriceIqd' in data) || data.originalPriceIqd == null || (data.originalPriceIqd is int && data.originalPriceIqd >= data.priceIqd && data.originalPriceIqd <= 150000000))
+        && (!('colors' in data) || (data.colors is list && data.colors.size() <= 12))
+        && (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 16))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 800))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['instagramHandle', 'depositPercent', 'asiacellMaxIqd', 'updatedAt'])
+        && data.keys().hasOnly([
+          'supportWhatsapp', 'instagramHandle', 'zainCashNumber',
+          'masterCardNumber', 'superQiNumber', 'depositPercent',
+          'asiacellMaxIqd', 'updatedAt'
+        ])
+        && (!('supportWhatsapp' in data) || (data.supportWhatsapp is string && data.supportWhatsapp.size() <= 30))
+        && data.instagramHandle is string && data.instagramHandle.size() >= 1 && data.instagramHandle.size() <= 60
+        && (!('zainCashNumber' in data) || (data.zainCashNumber is string && data.zainCashNumber.size() <= 40))
+        && (!('masterCardNumber' in data) || (data.masterCardNumber is string && data.masterCardNumber.size() <= 60))
+        && (!('superQiNumber' in data) || (data.superQiNumber is string && data.superQiNumber.size() <= 60))
+        && data.depositPercent is int && data.depositPercent == 25
+        && data.asiacellMaxIqd is int && data.asiacellMaxIqd == 10000
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Account Root (owner-only single doc access + admin wallet credit)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().walletBalanceIqd == 0
+        && incoming().firstOrderUsed == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner updates profile or performs one-time initialization of referral/wallet fields
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'referralCode', 'walletBalanceIqd', 'firstOrderUsed', 'updatedAt'
+            ])
+            && (
+              (!('referralCode' in existing()) && incoming().walletBalanceIqd == 0)
+              ||
+              (
+                incoming().referralCode == existing().referralCode
+                && incoming().walletBalanceIqd == existing().walletBalanceIqd
+                && incoming().firstOrderUsed == existing().firstOrderUsed
+              )
+            )
+          )
+          ||
+          // Action B: Owner spends wallet balance & marks firstOrderUsed atomically with creating an order
+          (
+            isOwner(userId)
+            && ('referralCode' in existing())
+            && incoming().referralCode == existing().referralCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId', 'updatedAt'
+            ])
+            && incoming().walletBalanceIqd <= existing().walletBalanceIqd
+            && incoming().walletBalanceIqd >= 0
+            && (
+              incoming().firstOrderUsed == existing().firstOrderUsed
+              || (existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
+            )
+            && ('lastWalletOrderId' in incoming())
+            && isValidId(incoming().lastWalletOrderId)
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId)).data.ownerId == userId
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId)).data.walletUsedIqd == (existing().walletBalanceIqd - incoming().walletBalanceIqd)
+          )
+          ||
+          // Action C: Admin credits referral reward to customer's store wallet upon verifying deposit
+          (
+            isAdmin()
+            && ('referralCode' in existing())
+            && incoming().referralCode == existing().referralCode
+            && incoming().firstOrderUsed == existing().firstOrderUsed
+            && incoming().walletBalanceIqd > existing().walletBalanceIqd
+            && incoming().walletBalanceIqd <= existing().walletBalanceIqd + 5000000
+            && incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceIqd', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+
+      // 2. Private PII & Iraqi Delivery Address Subcollection (Master Gate + Owner Only)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'delivery' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'delivery'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidDeliveryProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'delivery'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidDeliveryProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'email', 'phone', 'governorate', 'district', 'fullAddress', 'notes', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+
+    // 2B. Friend Referral Codes (single get for checkout validation; owner creates once; Admin updates counters)
+    match /referrals/{code} {
+      allow get: if isValidReferralCodeStr(code);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isValidReferralCodeStr(code)
+        && isVerifiedUser()
+        && isValidReferralCodeDoc(incoming(), code)
+        && incoming().ownerId == request.auth.uid
+        && incoming().percent == 5
+        && incoming().active == true
+        && incoming().totalUses == 0
+        && incoming().totalEarnedIqd == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isValidReferralCodeStr(code)
+        && isAdmin()
+        && isValidReferralCodeDoc(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().ownerId == existing().ownerId
+        && incoming().percent == existing().percent
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalUses', 'totalEarnedIqd', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidReferralCodeStr(code) && isAdmin();
+    }
+
+    // 3. Synced Fender Cart (owner-only)
+    match /carts/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserCart(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+    }
+
+    // 4. Customer Orders (owner-scoped or admin; strict deposit proof, wallet & referral atomicity, pending address edits)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && incoming().ownerId == request.auth.uid
+        && isValidOrder(incoming(), orderId)
+        && incoming().status == 'pending'
+        && !('depositConfirmedAt' in incoming())
+        && (!('referralCredited' in incoming()) || incoming().referralCredited == false)
+        && (!('referralCode' in incoming()) || (
+          ('referralOwnerId' in incoming())
+          && exists(/databases/$(database)/documents/referrals/$(incoming().referralCode))
+          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.active == true
+          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.ownerId == incoming().referralOwnerId
+          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.ownerId != request.auth.uid
+        ))
+        && (
+          !('walletUsedIqd' in incoming())
+          || incoming().walletUsedIqd == 0
+          || (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd >= incoming().walletUsedIqd
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd == (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd - incoming().walletUsedIqd)
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastWalletOrderId == orderId
+          )
+        )
+        && (
+          !('firstOrderDiscountPercent' in incoming())
+          || incoming().firstOrderDiscountPercent == 0
+          || (
+            incoming().firstOrderDiscountPercent == 10
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.firstOrderUsed == false
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.firstOrderUsed == true
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastWalletOrderId == orderId
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'phone', 'governorate', 'district', 'fullAddress', 'notes', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'adminNotes', 'depositConfirmedAt', 'referralCredited', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 5. Promo Coupons (single-doc checkout lookup; listing & writes strictly Admin only)
+    match /coupons/{code} {
+      allow get: if isValidCouponCode(code);
+      allow list: if isAdmin();
+      allow create: if isValidCouponCode(code)
+        && isAdmin()
+        && isValidPromoCoupon(incoming(), code)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidCouponCode(code)
+        && isAdmin()
+        && isValidPromoCoupon(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['percent', 'label', 'active', 'updatedAt']);
+      allow delete: if isValidCouponCode(code) && isAdmin();
+    }
+
+    // 6. Store Products (public read for active products; Admin CRUD)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidAdminProduct(incoming(), productId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidAdminProduct(incoming(), productId)
+        && incoming().goodsId == existing().goodsId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 7. Store Settings (public get for store doc; Admin write)
+    match /settings/{docId} {
+      allow get: if docId == 'store';
+      allow list: if false;
+      allow create, update: if docId == 'store'
+        && isAdmin()
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

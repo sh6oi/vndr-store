@@ -1,0 +1,542 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated Fender Store customer account summary with referral code and non-withdrawable wallet balance",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer"]
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^FN[A-Z0-9_\\-]+$"
+        },
+        "walletBalanceIqd": {
+          "type": "integer"
+        },
+        "firstOrderUsed": {
+          "type": "boolean"
+        },
+        "lastWalletOrderId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "referralCode", "walletBalanceIqd", "firstOrderUsed", "createdAt", "updatedAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Unique 5% friend referral code issued per registered user; grants 5% friend discount and 5% non-withdrawable store wallet reward to owner",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^FN[A-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "percent": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "totalUses": {
+          "type": "integer"
+        },
+        "totalEarnedIqd": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "ownerId", "ownerName", "percent", "active", "totalUses", "totalEarnedIqd", "createdAt", "updatedAt"]
+    },
+    "UserDeliveryProfile": {
+      "title": "UserDeliveryProfile",
+      "description": "Private PII and Iraqi delivery address for an authenticated customer",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^07[0-9]{9}$"
+        },
+        "governorate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "email",
+        "phone",
+        "governorate",
+        "district",
+        "fullAddress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCart": {
+      "title": "UserCart",
+      "description": "Persisted Fender Store shopping cart bound to an authenticated user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded cart items array (max 40 items)"
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "items", "updatedAt"]
+    },
+    "FenderOrder": {
+      "title": "FenderOrder",
+      "description": "Customer order saved in Firestore with free Iraq delivery, first-order 10% discount, referral reward, store wallet usage, and 25% deposit verification",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^07[0-9]{9}$"
+        },
+        "governorate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded ordered items array (max 40 items)"
+        },
+        "totalCount": {
+          "type": "integer"
+        },
+        "subtotalOriginalIqd": {
+          "type": "number"
+        },
+        "totalAfterDiscountIqd": {
+          "type": "number"
+        },
+        "totalAfterDiscountUsd": {
+          "type": "number"
+        },
+        "shippingFeeIqd": {
+          "type": "integer"
+        },
+        "firstOrderDiscountPercent": {
+          "type": "integer"
+        },
+        "firstOrderDiscountIqd": {
+          "type": "number"
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "referralCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "referralOwnerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "referralDiscountPercent": {
+          "type": "integer"
+        },
+        "referralDiscountIqd": {
+          "type": "number"
+        },
+        "referralRewardIqd": {
+          "type": "integer"
+        },
+        "referralCredited": {
+          "type": "boolean"
+        },
+        "walletUsedIqd": {
+          "type": "integer"
+        },
+        "depositPercent": {
+          "type": "integer"
+        },
+        "depositAmountIqd": {
+          "type": "integer"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["zain_cash", "super_qi", "asiacell", "wallet"]
+        },
+        "receiptImageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "receiptImageKey": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "asiacellCardNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "deposit_verified", "confirmed", "shipped", "delivered", "cancelled"]
+        },
+        "depositConfirmedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerId",
+        "customerName",
+        "phone",
+        "governorate",
+        "district",
+        "fullAddress",
+        "items",
+        "totalCount",
+        "subtotalOriginalIqd",
+        "totalAfterDiscountIqd",
+        "totalAfterDiscountUsd",
+        "depositPercent",
+        "depositAmountIqd",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoCoupon": {
+      "title": "PromoCoupon",
+      "description": "Admin-managed promo discount code validated on checkout",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "percent": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "percent", "label", "active", "createdAt", "updatedAt"]
+    },
+    "AdminProduct": {
+      "title": "AdminProduct",
+      "description": "Store product managed by Admin with Cloudflare R2 image metadata and IQD pricing",
+      "type": "object",
+      "properties": {
+        "goodsId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "channelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "imageKey": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "priceIqd": {
+          "type": "integer"
+        },
+        "originalPriceIqd": {
+          "type": "integer"
+        },
+        "colors": {
+          "type": "array",
+          "description": "Optional color variants (max 12)"
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Optional size labels (max 16)"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "goodsId",
+        "name",
+        "categoryName",
+        "channelId",
+        "imageUrl",
+        "priceIqd",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Storewide public support and payment account settings managed exclusively by Admin",
+      "type": "object",
+      "properties": {
+        "supportWhatsapp": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "instagramHandle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "zainCashNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "masterCardNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "superQiNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "depositPercent": {
+          "type": "integer"
+        },
+        "asiacellMaxIqd": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["instagramHandle", "depositPercent", "asiacellMaxIqd", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Customer account root document keyed by Firebase Auth UID with non-withdrawable wallet and referral code"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserDeliveryProfile" },
+      "description": "Isolated PII and Iraqi delivery address document (docId: delivery)"
+    },
+    "/referrals/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Friend referral codes (5% friend discount + 5% non-withdrawable store credit for owner)"
+    },
+    "/carts/{userId}": {
+      "schema": { "$ref": "#/entities/UserCart" },
+      "description": "Synced shopping cart owned by userId"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/FenderOrder" },
+      "description": "Submitted Fender Store orders with Iraqi governorate, delivery address, first-order/referral discounts, wallet deduction, and 25% deposit proof"
+    },
+    "/coupons/{code}": {
+      "schema": { "$ref": "#/entities/PromoCoupon" },
+      "description": "Admin-managed promo discount codes (single get allowed on checkout, list restricted to admin)"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/AdminProduct" },
+      "description": "Admin-managed store catalog products with Cloudflare R2 image references"
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public storefront support & deposit payment configuration (docId: store)"
+    }
+  }
+}

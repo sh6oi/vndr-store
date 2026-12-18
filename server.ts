@@ -1,18 +1,113 @@
+import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import multer from 'multer';
+import { initializeApp as initFirebaseAdminApp, getApps as getFirebaseAdminApps, getApp as getFirebaseAdminApp } from 'firebase-admin/app';
+import { getAuth as getFirebaseAdminAuth } from 'firebase-admin/auth';
 import { createServer as createViteServer } from 'vite';
+import fs from 'node:fs';
 import {
   CORE_SHEIN_CHANNELS,
+  applySyncedStockToItems,
+  createSheinShareCartLink,
   fetchSheinCatalogPage,
   fetchSheinProductDetail,
   fetchSheinTrendTabs,
   searchSheinLive,
+  startSilentStockSyncScheduler,
 } from './server/sheinCatalog.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const FIREBASE_PROJECT_ID = 'gen-lang-client-0516637607';
+const ADMIN_EMAIL = 'goosiq10@gmail.com';
+const R2_WORKER_URL = (
+  process.env.R2_WORKER_URL || 'https://asiaex-image-api.goosiq10.workers.dev'
+).replace(/\/+$/, '');
+
+const adminApp = getFirebaseAdminApps().length
+  ? getFirebaseAdminApp()
+  : initFirebaseAdminApp({ projectId: FIREBASE_PROJECT_ID });
+const adminAuth = getFirebaseAdminAuth(adminApp);
+
+const r2UploadMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 6 * 1024 * 1024,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (allowed.includes(file.mimetype.toLowerCase())) {
+      cb(null, true);
+    } else {
+      cb(new Error('INVALID_IMAGE_TYPE'));
+    }
+  },
+});
+
+async function requireVerifiedFirebaseUser(
+  req: Request
+): Promise<{ uid: string; email: string; isAdmin: boolean } | null> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token || token.length > 8192) {
+    return null;
+  }
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase() : '';
+    if (!decoded.uid || decoded.email_verified !== true || !email) {
+      return null;
+    }
+    return {
+      uid: decoded.uid,
+      email,
+      isAdmin: email === ADMIN_EMAIL,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getR2AdminToken(): string {
+  return (process.env.R2_ADMIN_TOKEN || process.env.ADMIN_TOKEN || '').trim();
+}
+
+function normalizeR2ImageUrl(rawUrlOrKey: { url?: string; key?: string }): {
+  key: string;
+  url: string;
+} {
+  let key = typeof rawUrlOrKey.key === 'string' ? rawUrlOrKey.key.trim().replace(/^\/+/, '') : '';
+  const rawUrl = typeof rawUrlOrKey.url === 'string' ? rawUrlOrKey.url.trim() : '';
+
+  if (!key && rawUrl) {
+    try {
+      const parsed = new URL(rawUrl, R2_WORKER_URL);
+      const match = parsed.pathname.match(/\/image\/(.+)$/);
+      if (match?.[1]) {
+        key = match[1].replace(/^\/+/, '');
+      }
+    } catch {
+      // ignore parse failure
+    }
+  }
+
+  let finalUrl = rawUrl;
+  if (key) {
+    finalUrl = `${R2_WORKER_URL}/image/${key.split('/').map(encodeURIComponent).join('/')}`;
+  } else if (finalUrl && !/^https?:\/\//i.test(finalUrl)) {
+    finalUrl = `${R2_WORKER_URL}/${finalUrl.replace(/^\/+/, '')}`;
+  }
+
+  return { key, url: finalUrl };
+}
 
 const PORT = Number(process.env.PORT) || 3000;
 const IQD_EXCHANGE_RATE = 1520;
@@ -76,7 +171,8 @@ function isAllowedImageHost(hostname: string): boolean {
     lower === 'ltwebstatic.com' ||
     lower.endsWith('.ltwebstatic.com') ||
     lower === 'shein.com' ||
-    lower.endsWith('.shein.com')
+    lower.endsWith('.shein.com') ||
+    lower === 'asiaex-image-api.goosiq10.workers.dev'
   );
 }
 
@@ -319,8 +415,8 @@ function normalizeProduct(raw: RawSheinProduct, index: number, available: boolea
     goodsId: safeGoodsId || goodsId,
     skuCode,
     name: typeof raw.goods_name === 'string' && raw.goods_name.trim()
-      ? raw.goods_name.trim()
-      : 'منتج من شي إن',
+      ? raw.goods_name.trim().replace(/شي\s*[إاأ]ن/gi, 'فندر').replace(/shein/gi, 'FENDER')
+      : 'منتج من فندر',
     variant: typeof raw.goodsAttr === 'string' ? raw.goodsAttr.trim() : '',
     image: sanitizeImageUrl(raw.goods_img),
     priceUsd: unitPrice,
@@ -671,15 +767,21 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
-  app.get('/api/shein/channels', async (_req: Request, res: Response) => {
+  const handleChannels = async (_req: Request, res: Response) => {
+    const mapDept = (c: (typeof CORE_SHEIN_CHANNELS)[number]) => ({
+      id: c.id,
+      label: c.label,
+      kind: c.kind,
+      subcategories: (c.subcategories || []).map((s) => ({
+        id: s.id,
+        label: s.label,
+        keyword: s.keyword,
+      })),
+    });
     try {
       const trends = await fetchSheinTrendTabs();
       res.json({
-        departments: CORE_SHEIN_CHANNELS.map((c) => ({
-          id: c.id,
-          label: c.label,
-          kind: c.kind,
-        })),
+        departments: CORE_SHEIN_CHANNELS.map(mapDept),
         trends: trends.map((t) => ({
           id: t.id,
           label: t.label,
@@ -688,34 +790,35 @@ async function startServer() {
       });
     } catch {
       res.json({
-        departments: CORE_SHEIN_CHANNELS.map((c) => ({
-          id: c.id,
-          label: c.label,
-          kind: c.kind,
-        })),
+        departments: CORE_SHEIN_CHANNELS.map(mapDept),
         trends: [],
       });
     }
-  });
+  };
 
-  app.get('/api/shein/catalog', async (req: Request, res: Response) => {
+  const handleCatalog = async (req: Request, res: Response) => {
     const channel =
       typeof req.query.channel === 'string' && req.query.channel.trim()
         ? req.query.channel.trim().slice(0, 40)
         : 'all';
+    const sub =
+      typeof req.query.sub === 'string' && req.query.sub.trim()
+        ? req.query.sub.trim().slice(0, 40)
+        : '';
     const page = Number.parseInt(String(req.query.page ?? '1'), 10) || 1;
 
     try {
-      const data = await fetchSheinCatalogPage({ channel, page });
+      const data = await fetchSheinCatalogPage({ channel, sub, page });
+      data.items = applySyncedStockToItems(data.items);
       res.json(data);
     } catch {
       res.status(502).json({
-        error: 'تعذر تحميل المنتجات من شي إن حالياً. يرجى المحاولة مرة أخرى.',
+        error: 'تعذر تحميل المنتجات من متجر فندر حالياً. يرجى المحاولة مرة أخرى.',
       });
     }
-  });
+  };
 
-  app.get('/api/shein/product/:goodsId', async (req: Request, res: Response) => {
+  const handleProductDetail = async (req: Request, res: Response) => {
     const goodsId = String(req.params.goodsId || '').trim();
     if (!/^\d{4,20}$/.test(goodsId)) {
       res.status(400).json({ error: 'معرف المنتج غير صحيح.' });
@@ -727,12 +830,12 @@ async function startServer() {
       res.json(detail);
     } catch {
       res.status(502).json({
-        error: 'تعذر تحميل تفاصيل المنتج من شي إن حالياً. يرجى المحاولة مجدداً.',
+        error: 'تعذر تحميل تفاصيل المنتج من متجر فندر حالياً. يرجى المحاولة مجدداً.',
       });
     }
-  });
+  };
 
-  app.get('/api/shein/search', async (req: Request, res: Response) => {
+  const handleSearch = async (req: Request, res: Response) => {
     const q =
       typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 200) : '';
     if (!q) {
@@ -745,7 +848,220 @@ async function startServer() {
       res.json(result);
     } catch {
       res.status(502).json({
-        error: 'تعذر البحث في منتجات شي إن حالياً. يرجى المحاولة مرة أخرى.',
+        error: 'تعذر البحث في منتجات فندر حالياً. يرجى المحاولة مرة أخرى.',
+      });
+    }
+  };
+
+  app.get('/api/r2/status', (_req: Request, res: Response) => {
+    res.json({
+      configured: Boolean(getR2AdminToken()),
+      workerUrl: R2_WORKER_URL,
+    });
+  });
+
+  app.post('/api/r2/upload', (req: Request, res: Response) => {
+    r2UploadMiddleware.single('file')(req, res, async (uploadErr: unknown) => {
+      if (uploadErr) {
+        const msg = uploadErr instanceof Error ? uploadErr.message : '';
+        if (msg === 'INVALID_IMAGE_TYPE') {
+          res.status(400).json({ error: 'يرجى رفع صورة بصيغة JPG أو PNG أو WebP فقط.' });
+          return;
+        }
+        res.status(400).json({ error: 'حجم الصورة يتجاوز الحد المسموح به (6 ميجابايت).' });
+        return;
+      }
+
+      const caller = await requireVerifiedFirebaseUser(req);
+      if (!caller) {
+        res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب موثق لرفع الصورة.' });
+        return;
+      }
+
+      const purposeRaw = typeof req.body?.purpose === 'string' ? req.body.purpose.trim() : 'receipt';
+      const purpose = purposeRaw === 'product' ? 'product' : 'receipt';
+      if (purpose === 'product' && !caller.isAdmin) {
+        res.status(403).json({ error: 'غير مصرح لك برفع صور المنتجات. الصلاحية للإدارة فقط.' });
+        return;
+      }
+
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.byteLength === 0) {
+        res.status(400).json({ error: 'لم يتم إرفاق أي ملف صورة للرفع.' });
+        return;
+      }
+
+      const r2Token = getR2AdminToken();
+      if (!r2Token) {
+        res.status(503).json({
+          error: 'خدمة تخزين الصور R2 غير مهيأة بعد: يرجى ضبط R2_ADMIN_TOKEN في متغيرات البيئة على الخادم.',
+        });
+        return;
+      }
+
+      try {
+        const ext = file.mimetype === 'image/webp'
+          ? 'webp'
+          : file.mimetype === 'image/png'
+            ? 'png'
+            : 'jpg';
+        const safePrefix = purpose === 'product' ? 'product' : 'receipt';
+        const safeFilename = `${safePrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+        const form = new FormData();
+        const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimetype });
+        form.append('file', blob, safeFilename);
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15_000);
+        let workerRes: globalThis.Response;
+        try {
+          workerRes = await fetch(`${R2_WORKER_URL}/upload`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${r2Token}`,
+            },
+            body: form,
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+
+        const rawText = await workerRes.text();
+        let parsed: Record<string, unknown> = {};
+        try {
+          parsed = JSON.parse(rawText) as Record<string, unknown>;
+        } catch {
+          parsed = {};
+        }
+
+        if (!workerRes.ok) {
+          res.status(workerRes.status >= 400 && workerRes.status < 500 ? workerRes.status : 502).json({
+            error:
+              typeof parsed.error === 'string' && parsed.error
+                ? parsed.error
+                : 'تعذر رفع الصورة إلى Cloudflare R2.',
+          });
+          return;
+        }
+
+        const normalized = normalizeR2ImageUrl({
+          key: typeof parsed.key === 'string' ? parsed.key : undefined,
+          url: typeof parsed.url === 'string' ? parsed.url : undefined,
+        });
+
+        if (!normalized.url) {
+          res.status(502).json({ error: 'استجابة خادم الصور R2 لا تحتوي على رابط صالح.' });
+          return;
+        }
+
+        res.json({
+          success: true,
+          key: normalized.key,
+          url: normalized.url,
+          size: file.buffer.byteLength,
+        });
+      } catch {
+        res.status(502).json({ error: 'تعذر الاتصال بخادم صور Cloudflare R2 حالياً.' });
+      }
+    });
+  });
+
+  app.delete('/api/r2/delete', async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
+      return;
+    }
+    if (!caller.isAdmin) {
+      res.status(403).json({ error: 'حذف الصور متاح لحساب الإدارة فقط.' });
+      return;
+    }
+
+    const rawKey = typeof req.body?.key === 'string' ? req.body.key.trim() : '';
+    const cleanKey = rawKey.replace(/^\/+/, '');
+    if (!cleanKey || cleanKey.length > 300 || cleanKey.includes('..') || !/^[a-zA-Z0-9_.\-\/]+$/.test(cleanKey)) {
+      res.status(400).json({ error: 'مفتاح الصورة غير صالح.' });
+      return;
+    }
+
+    const r2Token = getR2AdminToken();
+    if (!r2Token) {
+      res.status(503).json({
+        error: 'خدمة تخزين الصور R2 غير مهيأة بعد: يرجى ضبط R2_ADMIN_TOKEN في الخادم.',
+      });
+      return;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      let workerRes: globalThis.Response;
+      try {
+        workerRes = await fetch(`${R2_WORKER_URL}/delete`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${r2Token}`,
+          },
+          body: JSON.stringify({ key: cleanKey }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (!workerRes.ok) {
+        res.status(502).json({ error: 'تعذر حذف الصورة من Cloudflare R2.' });
+        return;
+      }
+
+      res.json({ success: true, key: cleanKey });
+    } catch {
+      res.status(502).json({ error: 'تعذر الاتصال بخادم Cloudflare R2 لحذف الصورة.' });
+    }
+  });
+
+  app.get('/api/fender/channels', handleChannels);
+  app.get('/api/shein/channels', handleChannels);
+  app.get('/api/fender/catalog', handleCatalog);
+  app.get('/api/shein/catalog', handleCatalog);
+  app.get('/api/fender/product/:goodsId', handleProductDetail);
+  app.get('/api/shein/product/:goodsId', handleProductDetail);
+  app.get('/api/fender/search', handleSearch);
+  app.get('/api/shein/search', handleSearch);
+
+  app.post('/api/admin/shein-cart-link', async (req: Request, res: Response) => {
+    const caller = await requireVerifiedFirebaseUser(req);
+    if (!caller) {
+      res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب الإدارة أولاً.' });
+      return;
+    }
+    if (!caller.isAdmin) {
+      res.status(403).json({ error: 'هذه الميزة مخصصة لحساب الإدارة فقط.' });
+      return;
+    }
+
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (rawItems.length === 0) {
+      res.status(400).json({ error: 'لا توجد منتجات في هذا الطلب.' });
+      return;
+    }
+
+    try {
+      const result = await createSheinShareCartLink(rawItems);
+      res.json(result);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : 'UNKNOWN';
+      if (code === 'NO_SHEIN_GOODS' || code === 'NO_SHEIN_SKUS') {
+        res.status(400).json({
+          error: 'المنتجات في هذا الطلب مخصصة يدوياً ولا تملك معرف شي إن.',
+        });
+        return;
+      }
+      res.status(502).json({
+        error: 'تعذر توليد رابط سلة شي إن حالياً. يمكنك فتح المنتجات بشكل فردي أو المحاولة لاحقاً.',
       });
     }
   });
@@ -1027,6 +1343,10 @@ async function startServer() {
 </html>`);
   });
 
+  app.get('/firebase-applet-config.json', (_req: Request, res: Response) => {
+    res.sendFile(path.resolve(__dirname, 'firebase-applet-config.json'));
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1043,6 +1363,17 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
+    // Silently verify stock availability every 12 hours in the background
+    try {
+      const htmlPath = path.resolve(__dirname, 'index.html');
+      const htmlRaw = fs.readFileSync(htmlPath, 'utf8');
+      const seedIds = Array.from(
+        new Set(Array.from(htmlRaw.matchAll(/"goodsId":"(\d{4,20})"/g)).map((m) => m[1]))
+      );
+      startSilentStockSyncScheduler(seedIds);
+    } catch {
+      startSilentStockSyncScheduler([]);
+    }
   });
 }
 

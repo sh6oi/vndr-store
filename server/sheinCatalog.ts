@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 export const SHEIN_IQD_RATE = 1520;
 export const SHEIN_USD_MULTIPLIER = 1.0746;
 
@@ -8,8 +10,16 @@ const REQUEST_TIMEOUT_MS = 14_000;
 const SESSION_TTL_MS = 12 * 60 * 1000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const REAL_PRICE_TTL_MS = 30 * 60 * 1000;
+const STOCK_SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000; // Silent verification every 12 hours
+const STOCK_CACHE_FILE = '/tmp/fender_stock_sync_v1.json';
 const MAX_INDEX_SIZE = 12_000;
 const MAX_REAL_PRICE_CACHE = 15_000;
+
+export interface SheinSubcategoryConfig {
+  id: string;
+  label: string;
+  keyword: string;
+}
 
 export interface SheinChannelConfig {
   id: string;
@@ -17,6 +27,8 @@ export interface SheinChannelConfig {
   kind: 'channel' | 'trend';
   channelId?: string;
   realCateIds?: string;
+  keywordsPool?: string[];
+  subcategories?: SheinSubcategoryConfig[];
   trendId?: string;
   tabType?: string;
 }
@@ -28,6 +40,101 @@ export const CORE_SHEIN_CHANNELS: SheinChannelConfig[] = [
     kind: 'channel',
     channelId: '25',
     realCateIds: '',
+    subcategories: [],
+  },
+  {
+    id: 'electronics',
+    label: 'إلكترونيات',
+    kind: 'channel',
+    keywordsPool: [
+      'إلكترونيات سماعات شاحن',
+      'اكسسوارات هاتف كفر شاحن',
+      'ساعة ذكية بلوتوث',
+      'ماوس كيبورد قيمنق إضاءة',
+      'كاميرا ميكروفون حامل تصوير',
+      'شاحن لاسلكي باور بانك',
+    ],
+    subcategories: [
+      { id: 'earbuds', label: 'سماعات بلوتوث وإيربودز', keyword: 'سماعة بلوتوث لاسلكية إيربودز' },
+      { id: 'phone_cases', label: 'كفرات وإكسسوارات هاتف', keyword: 'كفر جوال ايفون حماية شاشة' },
+      { id: 'chargers', label: 'شواحن سريعة وباور بانك', keyword: 'شاحن سريع باور بانك لاسلكي' },
+      { id: 'smartwatch', label: 'ساعات ذكية وأساور', keyword: 'ساعة ذكية بلوتوث سوار' },
+      { id: 'gaming_gear', label: 'إكسسوارات قيمنق وكيبورد', keyword: 'ماوس كيبورد قيمنق rgb' },
+      { id: 'camera_gear', label: 'كاميرات وحوامل تصوير', keyword: 'حامل تصوير رينج لايت ميكروفون' },
+      { id: 'smart_lights', label: 'إضاءة RGB ولمبات ذكية', keyword: 'إضاءة ليد rgb ذكية' },
+      { id: 'cables', label: 'كابلات ومحولات USB-C', keyword: 'كابل شحن تايب سي محول' },
+      { id: 'speakers', label: 'مكبرات صوت سبيكر', keyword: 'سبيكر بلوتوث مكبر صوت' },
+      { id: 'laptop_acc', label: 'إكسسوارات لابتوب ومكتب', keyword: 'حامل لابتوب ماوس باد' },
+    ],
+  },
+  {
+    id: 'toys',
+    label: 'ألعاب',
+    kind: 'channel',
+    keywordsPool: [
+      'ألعاب أطفال',
+      'ألعاب تركيب ليغو',
+      'سيارة تحكم عن بعد لعبة',
+      'ألعاب تعليمية ذكاء',
+      'يد تحكم ألعاب فيديو',
+      'مجسمات دمى ألعاب',
+    ],
+    subcategories: [
+      { id: 'blocks', label: 'ألعاب تركيب وليغو', keyword: 'ألعاب تركيب مكعبات ليغو' },
+      { id: 'rc_cars', label: 'سيارات تحكم عن بعد', keyword: 'سيارة تحكم عن بعد لعبة' },
+      { id: 'educational', label: 'ألعاب تعليمية وذكاء', keyword: 'ألعاب تعليمية ذكاء أطفال' },
+      { id: 'video_games', label: 'يد تحكم وألعاب فيديو', keyword: 'يد تحكم ألعاب فيديو قيمنق' },
+      { id: 'dolls', label: 'دمى ومجسمات', keyword: 'دمية مجسمات ألعاب' },
+      { id: 'girls_toys', label: 'ألعاب بنات ومطابخ', keyword: 'لعبة مطبخ بنات مكياج أطفال' },
+      { id: 'drones', label: 'طائرات درون وروبوت', keyword: 'طائرة لعبة تحكم روبوت' },
+      { id: 'board_games', label: 'ألعاب عائلية وبازل', keyword: 'ألعاب لوحية بازل ورق' },
+      { id: 'plush', label: 'ألعاب قطنية محشوة', keyword: 'دمية محشوة لعبة قطنية' },
+      { id: 'outdoor_toys', label: 'ألعاب حركية وحدائق', keyword: 'ألعاب أطفال خارجية كرة' },
+    ],
+  },
+  {
+    id: 'home',
+    label: 'منزل ومطبخ',
+    kind: 'channel',
+    keywordsPool: [
+      'منزل ومطبخ تنظيم',
+      'أدوات مطبخ',
+      'ديكور منزلي إضاءة',
+      'مفروشات غرف نوم',
+      'أدوات تخزين منزلية',
+    ],
+    subcategories: [
+      { id: 'kitchen_tools', label: 'أدوات مطبخ وتحضير', keyword: 'أدوات مطبخ سيليكون تقطيع' },
+      { id: 'organizers', label: 'منظمات وتخزين منزلي', keyword: 'صندوق تنظيم تخزين ملابس' },
+      { id: 'decor', label: 'ديكور وإضاءة منزلية', keyword: 'ديكور منزلي مصباح لوحة' },
+      { id: 'bedding', label: 'مفروشات ووسائد نوم', keyword: 'طقم سرير مفروشات وسادة' },
+      { id: 'serving', label: 'أطقم تقديم وضيافة', keyword: 'صحون تقديم ضيافة صينية' },
+      { id: 'coffee_cups', label: 'أكواب قهوة وزجاجيات', keyword: 'كوب قهوة حراري زجاج' },
+      { id: 'bath', label: 'مستلزمات حمام ومناشف', keyword: 'منشفة حمام منظم شامبو' },
+      { id: 'cleaning', label: 'أدوات تنظيف حديثة', keyword: 'ممسحة فرشاة تنظيف منزل' },
+      { id: 'plants', label: 'نباتات صناعية وفازات', keyword: 'نبات صناعي مزهرية ديكور' },
+      { id: 'laundry', label: 'مستلزمات غسيل وتجفيف', keyword: 'سلة غسيل شماعات ملابس' },
+    ],
+  },
+  {
+    id: 'appliances',
+    label: 'أجهزة كهربائية',
+    kind: 'channel',
+    keywordsPool: [
+      'أجهزة كهربائية منزلية',
+      'خلاط مطحنة كهربائية',
+      'مروحة مكنسة كهربائية صغيرة',
+      'إضاءة ذكية مصباح',
+    ],
+    subcategories: [
+      { id: 'blenders', label: 'خلاطات ومحضرات طعام', keyword: 'خلاط عصير كهربائي محمول' },
+      { id: 'coffee_makers', label: 'ماكينات ومطاحن قهوة', keyword: 'ماكينة قهوة مطحنة كهربائية' },
+      { id: 'vacuums', label: 'مكانس كهربائية صغيرة', keyword: 'مكنسة كهربائية لاسلكية صغيرة' },
+      { id: 'fans', label: 'مراوح ومكيفات محمولة', keyword: 'مروحة صغيرة تبريد شحن' },
+      { id: 'air_fryer', label: 'أجهزة شوي وقلي وطبخ', keyword: 'جهاز تحضير طعام شواية كهربائية' },
+      { id: 'steamers', label: 'مكواة بخار وعناية ملابس', keyword: 'مكواة بخار محمولة ملابس' },
+      { id: 'smart_plugs', label: 'مقابس وإضاءة ذكية', keyword: 'مصباح استشعار حركة شحن' },
+    ],
   },
   {
     id: 'women',
@@ -36,6 +143,15 @@ export const CORE_SHEIN_CHANNELS: SheinChannelConfig[] = [
     channelId: '1',
     realCateIds:
       '1767,2040,1930,12472,3287,2216,2037,2036,1773,1766,2039,4437,3088,3618',
+    subcategories: [
+      { id: 'w_dresses', label: 'فساتين سهرات وكاجوال', keyword: 'فستان نسائي سهرة كاجوال' },
+      { id: 'w_tops', label: 'بلايز وتوبات', keyword: 'بلوزة نسائية قميص أنيق' },
+      { id: 'w_pants', label: 'بناطيل وجينز', keyword: 'بنطلون جينز نسائي واسع' },
+      { id: 'w_jackets', label: 'جاكيتات ومعاطف', keyword: 'جاكيت معطف نسائي شتوي' },
+      { id: 'w_sleepwear', label: 'ملابس نوم ومنزل', keyword: 'بيجامة نسائية ملابس منزل' },
+      { id: 'w_sets', label: 'أطقم وتنانير', keyword: 'طقم نسائي تنورة بدلة' },
+      { id: 'w_tshirts', label: 'تيشيرتات وهوديات', keyword: 'تيشيرت هودي نسائي' },
+    ],
   },
   {
     id: 'men',
@@ -44,6 +160,14 @@ export const CORE_SHEIN_CHANNELS: SheinChannelConfig[] = [
     channelId: '2',
     realCateIds:
       '6273,6279,12615,12726,1972,4323,4318,6562,8347,12777',
+    subcategories: [
+      { id: 'm_tees', label: 'تيشيرتات وبولو', keyword: 'تيشيرت رجالي بولو قطن' },
+      { id: 'm_shirts', label: 'قمصان كاجوال ورسمية', keyword: 'قميص رجالي رسمي كاجوال' },
+      { id: 'm_pants', label: 'بناطيل جينز وكارجو', keyword: 'بنطلون رجالي جينز كارجو' },
+      { id: 'm_hoodies', label: 'هوديات وجاكيتات', keyword: 'هودي جاكيت رجالي' },
+      { id: 'm_sets', label: 'أطقم رجالية كاملة', keyword: 'طقم رياضي كاجوال رجالي' },
+      { id: 'm_shorts', label: 'شورتات صيفية', keyword: 'شورت رجالي قطن رياضي' },
+    ],
   },
   {
     id: 'kids',
@@ -51,13 +175,86 @@ export const CORE_SHEIN_CHANNELS: SheinChannelConfig[] = [
     kind: 'channel',
     channelId: '3',
     realCateIds: '2031,3224',
+    subcategories: [
+      { id: 'k_girls', label: 'ملابس بنات', keyword: 'فستان طقم بنات أطفال' },
+      { id: 'k_boys', label: 'ملابس أولاد', keyword: 'طقم ملابس أولاد أطفال' },
+      { id: 'k_baby', label: 'مستلزمات رضع ومواليد', keyword: 'ملابس مواليد رضع أطفال' },
+      { id: 'k_shoes', label: 'أحذية أطفال', keyword: 'حذاء رياضي أطفال' },
+      { id: 'k_bags', label: 'حقائب مدرسية', keyword: 'حقيبة مدرسية أطفال' },
+      { id: 'k_pajamas', label: 'بيجامات أطفال', keyword: 'بيجامة قطن أطفال' },
+    ],
   },
   {
-    id: 'plussize',
-    label: 'مقاسات كبيرة',
+    id: 'beauty',
+    label: 'جمال وعناية',
     kind: 'channel',
-    channelId: '4',
-    realCateIds: '1888,3734,5363,2987,7126',
+    keywordsPool: [
+      'مكياج فرش تجميل',
+      'عناية بالبشرة سيروم',
+      'عطور أدوات شعر',
+      'العناية بالأظافر',
+    ],
+    subcategories: [
+      { id: 'b_makeup', label: 'مكياج وأحمر شفاه', keyword: 'أحمر شفاه ظل عيون مكياج' },
+      { id: 'b_brushes', label: 'فرش مكياج وإسفنج', keyword: 'طقم فرش مكياج تجميل' },
+      { id: 'b_skincare', label: 'عناية بالبشرة وسيروم', keyword: 'سيروم عناية بشرة ماسك' },
+      { id: 'b_hair', label: 'أدوات تصفيف وإكسسوارات شعر', keyword: 'مشط مشبك شعر حراري' },
+      { id: 'b_nails', label: 'عناية بالأظافر ومناكير', keyword: 'أظافر صناعية أدوات مناكير' },
+      { id: 'b_organizers', label: 'منظمات ومرايا مكياج', keyword: 'منظم مكياج مرآة إضاءة' },
+    ],
+  },
+  {
+    id: 'shoes_bags',
+    label: 'أحذية وحقائب',
+    kind: 'channel',
+    keywordsPool: [
+      'حقائب يد ظهر',
+      'أحذية رياضية نسائية رجالية',
+      'حقيبة سفر منظمة',
+    ],
+    subcategories: [
+      { id: 'sb_handbags', label: 'حقائب يد نسائية', keyword: 'حقيبة يد كتف نسائية' },
+      { id: 'sb_backpacks', label: 'حقائب ظهر ومشي', keyword: 'حقيبة ظهر عملية للجامعة' },
+      { id: 'sb_sneakers', label: 'أحذية رياضية سنيكرز', keyword: 'حذاء رياضي سنيكرز مريح' },
+      { id: 'sb_heels', label: 'أحذية كعب وصنادل', keyword: 'صندل كعب عالي نسائي' },
+      { id: 'sb_travel', label: 'حقائب سفر وتنظيم', keyword: 'حقيبة سفر مكياج منظم' },
+      { id: 'sb_wallets', label: 'محافظ وحاملات بطاقات', keyword: 'محفظة نقود رجالية نسائية' },
+    ],
+  },
+  {
+    id: 'watches_jewelry',
+    label: 'ساعات ومجوهرات',
+    kind: 'channel',
+    keywordsPool: [
+      'ساعات رجالية نسائية',
+      'إكسسوارات مجوهرات خواتم',
+      'نظارات شمسية',
+    ],
+    subcategories: [
+      { id: 'wj_men', label: 'ساعات رجالية كلاسيك', keyword: 'ساعة يد رجالية فخمة' },
+      { id: 'wj_women', label: 'ساعات نسائية أنيقة', keyword: 'ساعة يد نسائية سوار' },
+      { id: 'wj_rings', label: 'خواتم وأساور', keyword: 'خاتم سوار إكسسوارات يد' },
+      { id: 'wj_necklaces', label: 'قلائد وعقود', keyword: 'قلادة عقد سلسلة نسائية' },
+      { id: 'wj_glasses', label: 'نظارات شمسية', keyword: 'نظارة شمسية عصرية' },
+      { id: 'wj_gifts', label: 'أطقم هدايا وإكسسوارات', keyword: 'طقم مجوهرات هدية علبة' },
+    ],
+  },
+  {
+    id: 'sports',
+    label: 'رياضة ولياقة',
+    kind: 'channel',
+    keywordsPool: [
+      'ملابس رياضية',
+      'أدوات رياضية تمارين',
+      'دراجة تخييم رياضة',
+    ],
+    subcategories: [
+      { id: 'sp_wear', label: 'ملابس جيم ولياقة', keyword: 'طقم ملابس رياضية جيم' },
+      { id: 'sp_gym', label: 'أدوات تمارين منزلية', keyword: 'حبل قفز مقاومة تمارين' },
+      { id: 'sp_camping', label: 'تخييم ورحلات', keyword: 'أدوات تخييم مصباح خيمة' },
+      { id: 'sp_bottles', label: 'زجاجات مياه وحقائب نادي', keyword: 'مطرة ماء رياضية حقيبة نادي' },
+      { id: 'sp_bike', label: 'إكسسوارات دراجات', keyword: 'إكسسوارات دراجة هوائية' },
+    ],
   },
   {
     id: 'modest',
@@ -65,6 +262,72 @@ export const CORE_SHEIN_CHANNELS: SheinChannelConfig[] = [
     kind: 'channel',
     channelId: '1',
     realCateIds: '1727,2042,4244,4245,3088',
+    subcategories: [
+      { id: 'md_abayas', label: 'عبايات وقفاطين', keyword: 'عباية فخمة قفطان طويل' },
+      { id: 'md_dresses', label: 'فساتين طويلة محتشمة', keyword: 'فستان طويل محتشم محجبات' },
+      { id: 'md_hijab', label: 'شيلات وحجابات', keyword: 'شيلة حجاب شيفون قطن' },
+      { id: 'md_sets', label: 'بدلات محجبات', keyword: 'طقم محجبات محتشم قطعتين' },
+    ],
+  },
+  {
+    id: 'plussize',
+    label: 'مقاسات كبيرة',
+    kind: 'channel',
+    channelId: '4',
+    realCateIds: '1888,3734,5363,2987,7126',
+    subcategories: [
+      { id: 'ps_dresses', label: 'فساتين مقاسات كبيرة', keyword: 'فستان مقاسات كبيرة بلس سايز' },
+      { id: 'ps_tops', label: 'بلايز وتونيكات', keyword: 'بلوزة مقاس كبير فضفاضة' },
+      { id: 'ps_pants', label: 'بناطيل وتنانير مريحة', keyword: 'بنطلون مقاس كبير نسائي' },
+      { id: 'ps_sleep', label: 'ملابس منزل مريحة', keyword: 'بيجامة مقاس كبير قطن' },
+    ],
+  },
+  {
+    id: 'auto',
+    label: 'سيارات وأدوات',
+    kind: 'channel',
+    keywordsPool: [
+      'اكسسوارات سيارات',
+      'عدة صيانة أدوات يدوية',
+    ],
+    subcategories: [
+      { id: 'au_interior', label: 'إكسسوارات داخلية للسيارة', keyword: 'تنظيم مقاعد إكسسوار سيارة' },
+      { id: 'au_mounts', label: 'حوامل هاتف وشواحن سيارة', keyword: 'حامل جوال سيارة شاحن' },
+      { id: 'au_clean', label: 'تنظيف وتلميع السيارات', keyword: 'منشفة تنظيف مكنسة سيارة' },
+      { id: 'au_lights', label: 'إضاءة LED للسيارات', keyword: 'شريط إضاءة داخلي للسيارة' },
+      { id: 'au_tools', label: 'عدد صيانة وأدوات يدوية', keyword: 'طقم مفكات عدة صيانة' },
+    ],
+  },
+  {
+    id: 'office',
+    label: 'قرطاسية ومكتب',
+    kind: 'channel',
+    keywordsPool: [
+      'قرطاسية أدوات مكتبية',
+      'دفاتر أقلام تنظيم مكتب',
+    ],
+    subcategories: [
+      { id: 'of_notebooks', label: 'دفاتر ومفكرات', keyword: 'دفتر ملاحظات مذكرة فاخرة' },
+      { id: 'of_pens', label: 'أقلام وأدوات رسم', keyword: 'أقلام جل تلوين خط' },
+      { id: 'of_organizers', label: 'منظمات مكتب وملفات', keyword: 'منظم مكتب أقلام أوراق' },
+      { id: 'of_stickers', label: 'ستيكرات وواشي تيب', keyword: 'ملصقات ستيكرات تزيين دفاتر' },
+      { id: 'of_lamps', label: 'إضاءة دراسة ومكتب', keyword: 'مصباح طاولة مكتب شحن' },
+    ],
+  },
+  {
+    id: 'pets',
+    label: 'حيوانات أليفة',
+    kind: 'channel',
+    keywordsPool: [
+      'مستلزمات قطط كلاب حيوانات',
+    ],
+    subcategories: [
+      { id: 'pt_cats', label: 'ألعاب ومستلزمات قطط', keyword: 'ألعاب قطط برج مستلزمات' },
+      { id: 'pt_dogs', label: 'أطواق وألعاب كلاب', keyword: 'طوق حبل تمشية كلاب' },
+      { id: 'pt_beds', label: 'أسرّة وحقائب حمل', keyword: 'سرير حقيبة حمل قطط' },
+      { id: 'pt_feed', label: 'أطباق طعام ومشربيات', keyword: 'وعاء أكل ماء قطط كلاب' },
+      { id: 'pt_care', label: 'فرش تمشيط ونظافة', keyword: 'فرشاة شعر تنظيف حيوانات' },
+    ],
   },
 ];
 
@@ -82,6 +345,7 @@ export interface LiveSheinCatalogItem {
   reviewCount: number;
   productUrl: string;
   channelHint?: string;
+  inStock?: boolean;
 }
 
 export interface LiveSheinColorVariant {
@@ -118,6 +382,7 @@ export interface LiveSheinProductDetail {
   sizes: LiveSheinSizeOption[];
   attributes: { name: string; value: string }[];
   productUrl: string;
+  inStock: boolean;
 }
 
 interface SheinSession {
@@ -159,9 +424,99 @@ const trendTabsCache: {
 // In-memory deduplicated index of real SHEIN products fetched across channels/trends
 const liveProductIndex = new Map<string, LiveSheinCatalogItem>();
 
+interface StockSyncEntry {
+  inStock: boolean;
+  checkedAt: number;
+}
+const stockSyncMap = new Map<string, StockSyncEntry>();
+const trackedStockGoodsIds = new Set<string>();
+let stockSyncInterval: ReturnType<typeof setInterval> | null = null;
+let stockSyncRunning = false;
+
+try {
+  if (fs.existsSync(STOCK_CACHE_FILE)) {
+    const rawCache = JSON.parse(fs.readFileSync(STOCK_CACHE_FILE, 'utf8')) as Record<string, StockSyncEntry>;
+    if (rawCache && typeof rawCache === 'object') {
+      for (const [gid, entry] of Object.entries(rawCache)) {
+        if (/^\d{4,20}$/.test(gid) && entry && typeof entry.inStock === 'boolean') {
+          stockSyncMap.set(gid, {
+            inStock: entry.inStock,
+            checkedAt: Number(entry.checkedAt) || 0,
+          });
+          trackedStockGoodsIds.add(gid);
+        }
+      }
+    }
+  }
+} catch {
+  // Ignore silent stock cache load failure
+}
+
+function persistStockCacheSilently(): void {
+  try {
+    const obj: Record<string, StockSyncEntry> = {};
+    let count = 0;
+    for (const [gid, entry] of stockSyncMap.entries()) {
+      obj[gid] = entry;
+      if (++count >= 6000) break;
+    }
+    fs.writeFileSync(STOCK_CACHE_FILE, JSON.stringify(obj), 'utf8');
+  } catch {
+    // Ignore disk write failure
+  }
+}
+
+export function getSyncedStockStatus(goodsId: string): boolean {
+  const entry = stockSyncMap.get(goodsId);
+  return entry ? entry.inStock : true;
+}
+
+function updateStockStatus(goodsId: string, inStock: boolean): void {
+  if (!/^\d{4,20}$/.test(goodsId)) return;
+  if (stockSyncMap.size >= 8000 && !stockSyncMap.has(goodsId)) {
+    const oldest = stockSyncMap.keys().next().value;
+    if (oldest) stockSyncMap.delete(oldest);
+  }
+  stockSyncMap.set(goodsId, { inStock, checkedAt: Date.now() });
+  trackedStockGoodsIds.add(goodsId);
+
+  const indexed = liveProductIndex.get(goodsId);
+  if (indexed) {
+    indexed.inStock = inStock;
+  }
+  const cachedDetail = detailCache.get(goodsId);
+  if (cachedDetail) {
+    cachedDetail.value.inStock = inStock;
+  }
+}
+
+export function applySyncedStockToItems<T extends { goodsId: string; inStock?: boolean }>(
+  items: T[]
+): T[] {
+  return items.map((item) => {
+    const entry = stockSyncMap.get(item.goodsId);
+    if (entry && entry.inStock === false) {
+      return { ...item, inStock: false };
+    }
+    return {
+      ...item,
+      inStock: item.inStock === false ? false : entry ? entry.inStock : true,
+    };
+  });
+}
+
+function registerTrackedGoodsIds(goodsIds: string[]): void {
+  for (const id of goodsIds) {
+    if (/^\d{4,20}$/.test(id) && trackedStockGoodsIds.size < 3000) {
+      trackedStockGoodsIds.add(id);
+    }
+  }
+}
+
 function indexProducts(items: LiveSheinCatalogItem[]): void {
   for (const item of items) {
     if (!item.goodsId || !item.image || item.priceUsd <= 0) continue;
+    trackedStockGoodsIds.add(item.goodsId);
     if (liveProductIndex.size >= MAX_INDEX_SIZE && !liveProductIndex.has(item.goodsId)) {
       const oldestKey = liveProductIndex.keys().next().value;
       if (oldestKey) liveProductIndex.delete(oldestKey);
@@ -658,11 +1013,14 @@ async function normalizeRawCatalogItemsWithRealPrices(
     const image = sanitizeSheinImageUrl(raw.goods_img ?? raw.goods_thumb);
     if (!image) continue;
 
-    const name =
+    const rawName =
       typeof raw.goods_name === 'string' && raw.goods_name.trim()
         ? raw.goods_name.trim()
         : '';
-    if (!name) continue;
+    if (!rawName) continue;
+    const name = rawName
+      .replace(/شي\s*[إاأ]ن/gi, 'فندر')
+      .replace(/shein/gi, 'FENDER');
 
     const skuCode = String(raw.fromSkuCode ?? raw.sku_code ?? '').trim();
     const mallCode = String(raw.mall_code ?? '1').trim() || '1';
@@ -686,6 +1044,18 @@ async function normalizeRawCatalogItemsWithRealPrices(
       10
     );
 
+    const rawStockVal = raw.stock ?? raw.goods_num ?? raw.is_on_sale;
+    const rawSoldOut =
+      raw.is_sold_out === 1 ||
+      raw.is_sold_out === '1' ||
+      raw.is_sold_out === true ||
+      raw.sale_state === 0 ||
+      raw.sale_state === '0' ||
+      (rawStockVal !== undefined && rawStockVal !== null && Number(rawStockVal) === 0);
+    if (rawSoldOut) {
+      updateStockStatus(goodsId, false);
+    }
+
     preFiltered.push({
       goodsId,
       sku: String(raw.goods_sn ?? raw.spu ?? '').trim(),
@@ -694,8 +1064,11 @@ async function normalizeRawCatalogItemsWithRealPrices(
       name,
       categoryName:
         typeof raw.cate_name === 'string' && raw.cate_name.trim()
-          ? raw.cate_name.trim()
-          : 'شي إن',
+          ? raw.cate_name
+              .trim()
+              .replace(/شي\s*[إاأ]ن/gi, 'فندر')
+              .replace(/shein/gi, 'FENDER')
+          : 'فندر',
       image,
       hoverImage,
       rating: Number.isFinite(ratingNum) && ratingNum > 0 ? Math.min(5, ratingNum) : 0,
@@ -748,6 +1121,7 @@ async function normalizeRawCatalogItemsWithRealPrices(
       reviewCount: p.reviewCount,
       productUrl: `https://m.shein.com/ar/product-p-${p.goodsId}.html?countryCode=AE`,
       channelHint,
+      inStock: getSyncedStockStatus(p.goodsId),
     });
   }
 
@@ -931,8 +1305,57 @@ async function fetchTrendProductsPage(
   };
 }
 
+async function fetchKeywordCategoryPage(
+  channel: SheinChannelConfig,
+  page: number,
+  retry = true,
+  overrideKeyword?: string
+): Promise<{ items: LiveSheinCatalogItem[]; hasMore: boolean; totalEstimate: number }> {
+  const pool = overrideKeyword
+    ? [overrideKeyword]
+    : channel.keywordsPool && channel.keywordsPool.length > 0
+      ? channel.keywordsPool
+      : [channel.label];
+  const kwIndex = (page - 1) % pool.length;
+  const subPage = Math.floor((page - 1) / pool.length) + 1;
+  const keyword = pool[kwIndex];
+
+  const session = await getSheinUaeSession(!retry);
+  const headers = buildApiHeaders(session);
+
+  const res = await fetchWithTimeout(
+    `https://m.shein.com/ar/bff-api/product/get_products_by_keywords?_ver=1.1.8&_lang=ar&keywords=${encodeURIComponent(keyword)}&page=${subPage}&limit=24`,
+    { method: 'GET', headers }
+  );
+
+  const payload = (await res.json()) as {
+    code?: string;
+    info?: {
+      total?: number;
+      products?: Record<string, unknown>[];
+    };
+  };
+
+  if (payload.code !== '0' && retry) {
+    return fetchKeywordCategoryPage(channel, page, false, overrideKeyword);
+  }
+
+  const rawProducts = Array.isArray(payload.info?.products)
+    ? payload.info.products
+    : [];
+  const items = await normalizeRawCatalogItemsWithRealPrices(rawProducts, channel.id);
+  indexProducts(items);
+
+  return {
+    items,
+    hasMore: items.length >= 4 && page < 500,
+    totalEstimate: Number(payload.info?.total) || 25000,
+  };
+}
+
 export async function fetchSheinCatalogPage(params: {
   channel: string;
+  sub?: string;
   page: number;
 }): Promise<{
   items: LiveSheinCatalogItem[];
@@ -943,11 +1366,17 @@ export async function fetchSheinCatalogPage(params: {
 }> {
   const safePage = Math.max(1, Math.min(500, Math.floor(params.page || 1)));
   const channelKey = params.channel || 'all';
-  const cacheKey = `${channelKey}::${safePage}`;
+  const subKey = (params.sub || '').trim();
+  const cacheKey = `${channelKey}::${subKey}::${safePage}`;
 
   const cached = pageCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
-    return { ...cached.value, page: safePage, channel: channelKey };
+    return {
+      ...cached.value,
+      items: applySyncedStockToItems(cached.value.items),
+      page: safePage,
+      channel: channelKey,
+    };
   }
 
   let result: {
@@ -967,35 +1396,76 @@ export async function fetchSheinCatalogPage(params: {
     const channelConfig =
       CORE_SHEIN_CHANNELS.find((c) => c.id === channelKey) ||
       CORE_SHEIN_CHANNELS[0];
-    result = await fetchInformationFlowPage(channelConfig, safePage);
+    const subConfig = subKey
+      ? (channelConfig.subcategories || []).find((s) => s.id === subKey)
+      : undefined;
 
-    if (result.items.length < 8 && safePage === 1 && channelConfig.id === 'all') {
-      const session = await getSheinUaeSession();
-      const fallbackRes = await fetchWithTimeout(
-        'https://m.shein.com/ar/bff-api/product/trending_channel/trending_products_recommend?_ver=1.1.8&_lang=ar',
-        {
-          method: 'POST',
-          headers: buildApiHeaders(session, 'application/x-www-form-urlencoded'),
-          body: 'page=1&limit=36&tabType=all',
-        }
+    if (subConfig && subConfig.keyword) {
+      result = await fetchKeywordCategoryPage(
+        channelConfig,
+        safePage,
+        true,
+        subConfig.keyword
       );
-      const fbJson = (await fallbackRes.json()) as {
-        info?: { products?: Record<string, unknown>[] };
-      };
-      const existingIds = new Set(result.items.map((i) => i.goodsId));
-      const supplemented = await normalizeRawCatalogItemsWithRealPrices(
-        fbJson.info?.products || [],
-        'all'
-      );
-      for (const item of supplemented) {
-        if (!existingIds.has(item.goodsId)) {
-          result.items.push(item);
-          existingIds.add(item.goodsId);
+    } else if (channelConfig.keywordsPool && channelConfig.keywordsPool.length > 0) {
+      result = await fetchKeywordCategoryPage(channelConfig, safePage);
+    } else if (channelConfig.id === 'all') {
+      // Interleave general flow with electronics, toys, and home so 'الكل' spans every department
+      const extraAllChannelIds = ['electronics', 'toys', 'home', 'beauty', 'watches_jewelry'];
+      if (safePage === 1) {
+        const [flowRes, elecRes, toysRes] = await Promise.allSettled([
+          fetchInformationFlowPage(channelConfig, 1),
+          fetchKeywordCategoryPage(
+            CORE_SHEIN_CHANNELS.find((c) => c.id === 'electronics')!,
+            1
+          ),
+          fetchKeywordCategoryPage(
+            CORE_SHEIN_CHANNELS.find((c) => c.id === 'toys')!,
+            1
+          ),
+        ]);
+        const merged: LiveSheinCatalogItem[] = [];
+        const seen = new Set<string>();
+        const lists = [
+          elecRes.status === 'fulfilled' ? elecRes.value.items.slice(0, 8) : [],
+          toysRes.status === 'fulfilled' ? toysRes.value.items.slice(0, 8) : [],
+          flowRes.status === 'fulfilled' ? flowRes.value.items : [],
+        ];
+        const maxLen = Math.max(...lists.map((l) => l.length), 0);
+        for (let i = 0; i < maxLen; i++) {
+          for (const list of lists) {
+            const item = list[i];
+            if (item && !seen.has(item.goodsId)) {
+              seen.add(item.goodsId);
+              merged.push(item);
+            }
+          }
         }
+        result = {
+          items: merged,
+          hasMore: true,
+          totalEstimate: 50000,
+        };
+      } else if (safePage % 2 === 0) {
+        const extraId =
+          extraAllChannelIds[Math.floor(safePage / 2 - 1) % extraAllChannelIds.length];
+        const extraConfig = CORE_SHEIN_CHANNELS.find((c) => c.id === extraId)!;
+        const extraSubPage =
+          Math.floor((safePage / 2 - 1) / extraAllChannelIds.length) + 1;
+        result = await fetchKeywordCategoryPage(extraConfig, extraSubPage);
+      } else {
+        result = await fetchInformationFlowPage(
+          channelConfig,
+          Math.ceil(safePage / 2)
+        );
       }
-      indexProducts(result.items);
+    } else {
+      result = await fetchInformationFlowPage(channelConfig, safePage);
     }
   }
+
+  result.items = applySyncedStockToItems(result.items);
+  registerTrackedGoodsIds(result.items.map((x) => x.goodsId));
 
   if (result.items.length > 0) {
     if (pageCache.size > 400) {
@@ -1049,24 +1519,33 @@ export async function fetchSheinProductDetail(
   const sProd = (sInfo.productInfo || {}) as Record<string, unknown>;
   const rProd = (rInfo.productInfo || {}) as Record<string, unknown>;
 
-  const name =
+  const rawDetailName =
     (typeof sProd.goods_name === 'string' && sProd.goods_name.trim()) ||
     (typeof rProd.goods_name === 'string' && rProd.goods_name.trim()) ||
-    'منتج من شي إن';
+    'منتج من فندر';
+  const name = rawDetailName
+    .replace(/شي\s*[إاأ]ن/gi, 'فندر')
+    .replace(/shein/gi, 'FENDER');
   const sku = String(sProd.goods_sn ?? rProd.goods_sn ?? '').trim();
   const mallCode =
     String(sProd.mall_code ?? rProd.mall_code ?? '1').trim() || '1';
-  const categoryName =
-    (typeof sProd.cate_name === 'string' && sProd.cate_name.trim()) || 'شي إن';
+  const rawCategoryName =
+    (typeof sProd.cate_name === 'string' && sProd.cate_name.trim()) || 'فندر';
+  const categoryName = rawCategoryName
+    .replace(/شي\s*[إاأ]ن/gi, 'فندر')
+    .replace(/shein/gi, 'FENDER');
 
   const storeInfo = (rInfo.storeInfo || sInfo.storeInfo || {}) as Record<
     string,
     unknown
   >;
-  const storeName =
+  const rawStoreName =
     (typeof storeInfo.storeName === 'string' && storeInfo.storeName.trim()) ||
     (typeof storeInfo.title === 'string' && storeInfo.title.trim()) ||
-    'SHEIN';
+    'FENDER';
+  const storeName = /shein|شي\s*[إاأ]ن/i.test(rawStoreName)
+    ? 'FENDER'
+    : rawStoreName;
 
   // Raw reference price from detail API (used only for size-tier ratio scaling if sizes vary)
   const rPrice = (rInfo.priceInfo || {}) as Record<string, unknown>;
@@ -1372,6 +1851,28 @@ export async function fetchSheinProductDetail(
     10
   );
 
+  const isProductOffSale =
+    rInfo.is_sold_out === 1 ||
+    rInfo.is_sold_out === '1' ||
+    rInfo.is_sold_out === true ||
+    sProd.is_on_sale === 0 ||
+    sProd.is_on_sale === '0' ||
+    rProd.is_on_sale === 0 ||
+    rProd.is_on_sale === '0' ||
+    rProd.goods_num === 0 ||
+    rProd.goods_num === '0' ||
+    rInfo.saleState === 0;
+
+  if (isProductOffSale) {
+    for (const sz of sizes) {
+      sz.stock = 0;
+      sz.inStock = false;
+    }
+  }
+
+  const productInStock = !isProductOffSale && sizes.some((sz) => sz.inStock);
+  updateStockStatus(cleanId, productInStock);
+
   const detail: LiveSheinProductDetail = {
     goodsId: cleanId,
     sku,
@@ -1388,6 +1889,7 @@ export async function fetchSheinProductDetail(
     sizes,
     attributes,
     productUrl: `https://m.shein.com/ar/product-p-${cleanId}.html?countryCode=AE`,
+    inStock: productInStock,
   };
 
   if (detailCache.size > 400) {
@@ -1520,7 +2022,239 @@ export async function searchSheinLive(
 
   scored.sort((a, b) => b.score - a.score);
   return {
-    items: scored.slice(0, 60).map((entry) => entry.item),
+    items: applySyncedStockToItems(scored.slice(0, 60).map((entry) => entry.item)),
     suggestions,
   };
 }
+
+async function checkSingleProductStockRealtime(goodsId: string): Promise<boolean> {
+  const cleanId = goodsId.trim();
+  if (!/^\d{4,20}$/.test(cleanId)) return true;
+  try {
+    const session = await getSheinUaeSession(false);
+    const headers = buildApiHeaders(session);
+    const res = await fetchWithTimeout(
+      `https://m.shein.com/ar/bff-api/product/get_goods_detail_realtime_data?_ver=1.1.8&_lang=ar&goods_id=${encodeURIComponent(cleanId)}`,
+      { method: 'GET', headers }
+    );
+    const json = (await res.json()) as Record<string, unknown>;
+    const rInfo = (json.info || {}) as Record<string, unknown>;
+    if (!json.info || typeof json.info !== 'object') {
+      return getSyncedStockStatus(cleanId);
+    }
+    const rProd = (rInfo.productInfo || {}) as Record<string, unknown>;
+    const rSaleAttr = (rInfo.saleAttr || {}) as Record<string, unknown>;
+    const rMulti = (rSaleAttr.multiLevelSaleAttribute || {}) as Record<string, unknown>;
+    const skuList = Array.isArray(rMulti.sku_list) ? rMulti.sku_list : [];
+
+    const offSale =
+      rInfo.is_sold_out === 1 ||
+      rInfo.is_sold_out === '1' ||
+      rInfo.is_sold_out === true ||
+      rProd.is_on_sale === 0 ||
+      rProd.is_on_sale === '0' ||
+      rProd.goods_num === 0 ||
+      rProd.goods_num === '0' ||
+      rInfo.saleState === 0;
+
+    let hasSkuStock = true;
+    if (skuList.length > 0) {
+      hasSkuStock = skuList.some((entry) => {
+        if (!entry || typeof entry !== 'object') return false;
+        const st = Number.parseInt(String((entry as Record<string, unknown>).stock ?? '0'), 10);
+        return Number.isFinite(st) && st > 0;
+      });
+    }
+
+    const inStock = !offSale && hasSkuStock;
+    updateStockStatus(cleanId, inStock);
+    return inStock;
+  } catch {
+    return getSyncedStockStatus(cleanId);
+  }
+}
+
+export async function runSilentStockSyncCycle(seedGoodsIds: string[] = []): Promise<void> {
+  if (stockSyncRunning) return;
+  stockSyncRunning = true;
+  try {
+    registerTrackedGoodsIds(seedGoodsIds);
+    const now = Date.now();
+    const staleIds: string[] = [];
+    for (const gid of trackedStockGoodsIds) {
+      const entry = stockSyncMap.get(gid);
+      if (!entry || now - entry.checkedAt >= STOCK_SYNC_INTERVAL_MS) {
+        staleIds.push(gid);
+      }
+    }
+    const batchTarget = staleIds.slice(0, 120);
+    for (let i = 0; i < batchTarget.length; i += 4) {
+      const chunk = batchTarget.slice(i, i + 4);
+      await Promise.allSettled(chunk.map((gid) => checkSingleProductStockRealtime(gid)));
+      if (i + 4 < batchTarget.length) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+    persistStockCacheSilently();
+  } catch {
+    // Silent background sync never surfaces errors
+  } finally {
+    stockSyncRunning = false;
+  }
+}
+
+export function startSilentStockSyncScheduler(seedGoodsIds: string[] = []): void {
+  registerTrackedGoodsIds(seedGoodsIds);
+  if (stockSyncInterval) return;
+
+  const initTimer = setTimeout(() => {
+    void runSilentStockSyncCycle(seedGoodsIds);
+  }, 25_000);
+  if (typeof initTimer.unref === 'function') initTimer.unref();
+
+  stockSyncInterval = setInterval(() => {
+    void runSilentStockSyncCycle(seedGoodsIds);
+  }, STOCK_SYNC_INTERVAL_MS);
+  if (typeof stockSyncInterval.unref === 'function') stockSyncInterval.unref();
+}
+
+export interface SheinCartShareInputItem {
+  goodsId?: string;
+  productId?: string;
+  sku?: string;
+  size?: string;
+  quantity?: number;
+}
+
+export async function createSheinShareCartLink(
+  rawItems: SheinCartShareInputItem[]
+): Promise<{
+  shareUrl: string;
+  landingUrl: string;
+  groupId: string;
+  shortCode: string;
+  itemCount: number;
+}> {
+  const numericItems = rawItems
+    .slice(0, 40)
+    .map((it) => {
+      const rawGid = String(it.goodsId || it.productId || '').trim();
+      const goodsId = /^\d{4,20}$/.test(rawGid) ? rawGid : '';
+      return {
+        goodsId,
+        sku: String(it.sku || '').trim(),
+        size: String(it.size || '').trim(),
+      };
+    })
+    .filter((it) => it.goodsId.length > 0);
+
+  if (numericItems.length === 0) {
+    throw new Error('NO_SHEIN_GOODS');
+  }
+
+  const goodsInfo: Array<{ skc: string; sku: string; itemSku: string }> = [];
+  for (const item of numericItems) {
+    let skuCode = item.sku;
+    let itemSku = item.sku;
+    const looksLikeGoodsSn =
+      !skuCode || /^(se|st|sz|sw|sf|sm|sg|sh|sa)\d+/i.test(skuCode);
+    if (looksLikeGoodsSn) {
+      try {
+        const detail = await fetchSheinProductDetail(item.goodsId);
+        const sizes = Array.isArray(detail.sizes) ? detail.sizes : [];
+        const matched =
+          sizes.find(
+            (sz) =>
+              sz.name &&
+              item.size &&
+              sz.name.trim().toLowerCase() === item.size.trim().toLowerCase() &&
+              sz.skuCode
+          ) ||
+          sizes.find((sz) => sz.inStock && sz.skuCode) ||
+          sizes.find((sz) => sz.skuCode);
+        if (matched?.skuCode) {
+          skuCode = matched.skuCode;
+        }
+        if (detail.sku) {
+          itemSku = detail.sku;
+        }
+      } catch {
+        // Fallback to provided sku if detail fetch fails
+      }
+    }
+    if (skuCode) {
+      goodsInfo.push({
+        skc: item.goodsId,
+        sku: skuCode,
+        itemSku: itemSku || skuCode,
+      });
+    }
+  }
+
+  if (goodsInfo.length === 0) {
+    throw new Error('NO_SHEIN_SKUS');
+  }
+
+  const session = await getSheinUaeSession(false);
+  const res1 = await fetchWithTimeout(
+    'https://m.shein.com/ar/bff-api/social/share/cart_goods_info?_ver=1.1.8&_lang=ar',
+    {
+      method: 'POST',
+      headers: {
+        ...buildApiHeaders(session, 'application/json'),
+        Referer: 'https://m.shein.com/ar/cart/share/select',
+      },
+      body: JSON.stringify({ goods_info: goodsInfo }),
+    }
+  );
+  syncSessionCookies(session, res1.headers);
+
+  const json1 = (await res1.json()) as {
+    code?: string;
+    info?: { groupId?: string; shortCode?: string };
+  };
+  if (json1.code !== '0' || !json1.info?.groupId) {
+    throw new Error('SHEIN_SHARE_FAILED');
+  }
+
+  const groupId = String(json1.info.groupId);
+  const shortCode = String(json1.info.shortCode || '');
+  const landingUrl = `https://m.shein.com/ar/cart/share/landing?group_id=${encodeURIComponent(groupId)}&countryCode=AE&local_country=AE&cart_share=1`;
+
+  let shareUrl = landingUrl;
+  if (shortCode) {
+    try {
+      const fd = new FormData();
+      fd.append('shareId', shortCode);
+      fd.append('shareType', '11');
+      const headers = buildApiHeaders(session);
+      headers.Referer = 'https://m.shein.com/ar/cart/share/select';
+      const res2 = await fetchWithTimeout(
+        'https://m.shein.com/ar/bff-api/social/share/info?_ver=1.1.8&_lang=ar',
+        {
+          method: 'POST',
+          headers,
+          body: fd,
+        }
+      );
+      const json2 = (await res2.json()) as {
+        code?: string;
+        info?: { shareUrl?: string };
+      };
+      if (json2.code === '0' && json2.info?.shareUrl) {
+        shareUrl = String(json2.info.shareUrl);
+      }
+    } catch {
+      // Fall back to direct landingUrl
+    }
+  }
+
+  return {
+    shareUrl,
+    landingUrl,
+    groupId,
+    shortCode,
+    itemCount: goodsInfo.length,
+  };
+}
+
