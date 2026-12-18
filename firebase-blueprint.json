@@ -40,6 +40,13 @@
           "type": "string",
           "maxLength": 64
         },
+        "lastWalletOrderDeductedIqd": {
+          "type": "integer"
+        },
+        "lastFirstOrderId": {
+          "type": "string",
+          "maxLength": 64
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

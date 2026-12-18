@@ -5401,15 +5401,34 @@
           }
         }
 
+        function getUnconsumedFirstOrderReservationId() {
+          if (
+            !state.authUser ||
+            !state.userAccountDoc ||
+            state.userAccountDoc.firstOrderUsed !== true ||
+            !state.userAccountDoc.lastFirstOrderId
+          ) {
+            return '';
+          }
+          var reservedId = String(state.userAccountDoc.lastFirstOrderId || '').trim();
+          if (!reservedId) return '';
+          var alreadyExists = (state.orders || []).some(function (o) {
+            return o && o.orderId === reservedId;
+          });
+          if (alreadyExists || (state.orders || []).length > 0) return '';
+          return reservedId;
+        }
+
         function isFirstOrderEligible() {
           if (!state.authUser) return false;
-          if (state.userAccountDoc && state.userAccountDoc.firstOrderUsed === true) {
-            return false;
-          }
           var hasNonCancelled = (state.orders || []).some(function (o) {
             return o && o.status !== 'cancelled';
           });
-          return !hasNonCancelled;
+          if (hasNonCancelled) return false;
+          if (state.userAccountDoc && state.userAccountDoc.firstOrderUsed === true) {
+            return Boolean(getUnconsumedFirstOrderReservationId());
+          }
+          return true;
         }
 
         function getAvailableWalletIqd() {
@@ -6043,6 +6062,16 @@
                 referralCode: resolvedCode,
                 walletBalanceIqd: walletVal,
                 firstOrderUsed: firstUsedVal,
+                lastWalletOrderId: existingData.lastWalletOrderId
+                  ? String(existingData.lastWalletOrderId)
+                  : '',
+                lastWalletOrderDeductedIqd:
+                  typeof existingData.lastWalletOrderDeductedIqd === 'number'
+                    ? Math.max(0, Math.round(existingData.lastWalletOrderDeductedIqd))
+                    : 0,
+                lastFirstOrderId: existingData.lastFirstOrderId
+                  ? String(existingData.lastFirstOrderId)
+                  : '',
               };
             }
 
@@ -6808,10 +6837,20 @@
 
           renderCartDrawer();
 
+          var reusableFirstOrderId =
+            summary.firstOrderDiscountPercent === 10 ? getUnconsumedFirstOrderReservationId() : '';
+          var reusableWalletMatches =
+            Boolean(reusableFirstOrderId) &&
+            state.userAccountDoc &&
+            state.userAccountDoc.lastWalletOrderId === reusableFirstOrderId &&
+            Number(state.userAccountDoc.lastWalletOrderDeductedIqd || 0) === safeWalletUsedIqd;
+
           var orderId =
-            'FN' +
-            Date.now().toString(36).toUpperCase() +
-            Math.random().toString(36).slice(2, 6).toUpperCase();
+            reusableFirstOrderId && (safeWalletUsedIqd === 0 || reusableWalletMatches)
+              ? reusableFirstOrderId
+              : 'FN' +
+                Date.now().toString(36).toUpperCase() +
+                Math.random().toString(36).slice(2, 6).toUpperCase();
           var path = 'orders/' + orderId;
 
           var orderPayload = {
@@ -6872,32 +6911,45 @@
             }
           }
 
+          var writeStage = 'order';
           try {
-            var needsAtomicUserUpdate =
-              safeWalletUsedIqd > 0 || orderPayload.firstOrderDiscountPercent === 10;
+            var needsWalletReservation =
+              safeWalletUsedIqd > 0 && !reusableWalletMatches;
+            var needsFirstOrderReservation =
+              orderPayload.firstOrderDiscountPercent === 10 &&
+              !(state.userAccountDoc && state.userAccountDoc.firstOrderUsed === true && reusableFirstOrderId === orderId);
+            var needsUserReservation = needsWalletReservation || needsFirstOrderReservation;
 
-            if (needsAtomicUserUpdate && state.userAccountDoc) {
-              var batch = writeBatch(fbDb);
+            if (needsUserReservation && state.userAccountDoc) {
+              writeStage = 'account';
               var newWallet = Math.max(0, Math.round(walletBal - safeWalletUsedIqd));
               var nextFirstOrderUsed =
                 state.userAccountDoc.firstOrderUsed === true ||
                 orderPayload.firstOrderDiscountPercent === 10;
-
-              batch.update(doc(fbDb, 'users', state.authUser.uid), {
+              var userReservationPayload = {
                 walletBalanceIqd: newWallet,
                 firstOrderUsed: nextFirstOrderUsed,
                 lastWalletOrderId: orderId,
+                lastWalletOrderDeductedIqd: safeWalletUsedIqd,
                 updatedAt: serverTimestamp(),
-              });
-              batch.set(doc(fbDb, 'orders', orderId), orderPayload);
-              await batch.commit();
+              };
+              if (needsFirstOrderReservation) {
+                userReservationPayload.lastFirstOrderId = orderId;
+              }
+              await updateDoc(doc(fbDb, 'users', state.authUser.uid), userReservationPayload);
 
               state.userAccountDoc.walletBalanceIqd = newWallet;
               state.userAccountDoc.firstOrderUsed = nextFirstOrderUsed;
+              state.userAccountDoc.lastWalletOrderId = orderId;
+              state.userAccountDoc.lastWalletOrderDeductedIqd = safeWalletUsedIqd;
+              if (needsFirstOrderReservation) {
+                state.userAccountDoc.lastFirstOrderId = orderId;
+              }
               state.useWalletBalance = false;
-            } else {
-              await setDoc(doc(fbDb, 'orders', orderId), orderPayload);
             }
+
+            writeStage = 'order';
+            await setDoc(doc(fbDb, 'orders', orderId), orderPayload);
 
             state.lastConfirmedOrderId = orderId;
 
@@ -6927,9 +6979,16 @@
             await loadCustomerOrders();
             showToast('تم تثبيت طلبك #' + orderId + ' وإفراغ السلة بنجاح');
           } catch (error) {
-            state.orderActionError = mapFirestoreErrorToArabic(error);
+            state.orderActionError =
+              writeStage === 'account'
+                ? 'تعذر تحديث رصيد أو خصم الطلب الأول في حسابك قبل حفظ الطلب. يرجى تحديث الصفحة والمحاولة مجدداً.'
+                : mapFirestoreErrorToArabic(error);
             try {
-              handleFirestoreError(error, OperationType.CREATE, path);
+              handleFirestoreError(
+                error,
+                writeStage === 'account' ? OperationType.UPDATE : OperationType.CREATE,
+                writeStage === 'account' ? 'users/' + state.authUser.uid : path
+              );
             } catch (e) {}
           } finally {
             state.placingOrder = false;

@@ -120,6 +120,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'displayName', 'photoUrl', 'role', 'referralCode',
           'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId',
+          'lastWalletOrderDeductedIqd', 'lastFirstOrderId',
           'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId
@@ -130,6 +131,8 @@ service cloud.firestore {
         && data.walletBalanceIqd is int && data.walletBalanceIqd >= 0 && data.walletBalanceIqd <= 50000000
         && data.firstOrderUsed is bool
         && (!('lastWalletOrderId' in data) || (isValidId(data.lastWalletOrderId) && data.lastWalletOrderId.size() <= 64))
+        && (!('lastWalletOrderDeductedIqd' in data) || (data.lastWalletOrderDeductedIqd is int && data.lastWalletOrderDeductedIqd >= 0 && data.lastWalletOrderDeductedIqd <= 50000000))
+        && (!('lastFirstOrderId' in data) || (isValidId(data.lastFirstOrderId) && data.lastFirstOrderId.size() <= 64))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -392,7 +395,8 @@ service cloud.firestore {
         && ('firstOrderUsed' in existing())
         && incoming().referralCode == existing().referralCode
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId', 'updatedAt'
+          'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId',
+          'lastWalletOrderDeductedIqd', 'lastFirstOrderId', 'updatedAt'
         ])
         && incoming().walletBalanceIqd is int
         && incoming().walletBalanceIqd <= existing().walletBalanceIqd
@@ -403,7 +407,18 @@ service cloud.firestore {
         )
         && ('lastWalletOrderId' in incoming())
         && isValidId(incoming().lastWalletOrderId)
-        && (!('lastWalletOrderId' in existing()) || incoming().lastWalletOrderId != existing().lastWalletOrderId);
+        && (!('lastWalletOrderId' in existing()) || incoming().lastWalletOrderId != existing().lastWalletOrderId)
+        && ('lastWalletOrderDeductedIqd' in incoming())
+        && incoming().lastWalletOrderDeductedIqd is int
+        && incoming().lastWalletOrderDeductedIqd == (existing().walletBalanceIqd - incoming().walletBalanceIqd)
+        && (
+          (existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
+            ? (('lastFirstOrderId' in incoming()) && incoming().lastFirstOrderId == incoming().lastWalletOrderId)
+            : (
+              (!('lastFirstOrderId' in existing()) && !('lastFirstOrderId' in incoming()))
+              || (('lastFirstOrderId' in existing()) && ('lastFirstOrderId' in incoming()) && incoming().lastFirstOrderId == existing().lastFirstOrderId)
+            )
+        );
     }
 
     function isActiveCouponDoc(code) {
@@ -430,26 +445,22 @@ service cloud.firestore {
     function isValidOrderUserAtomicState(orderId, data) {
       let needsWallet = ('walletUsedIqd' in data) && data.walletUsedIqd > 0;
       let needsFirst = ('firstOrderDiscountPercent' in data) && data.firstOrderDiscountPercent == 10;
-      return (!needsWallet && !needsFirst) || checkOrderUserAtomicDocs(orderId, data, needsWallet, needsFirst);
+      return (!needsWallet && !needsFirst) || checkOrderUserReservation(orderId, data, needsWallet, needsFirst);
     }
 
-    function checkOrderUserAtomicDocs(orderId, data, needsWallet, needsFirst) {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      let beforeUser = get(userPath).data;
-      let afterUser = getAfter(userPath).data;
-      return ('lastWalletOrderId' in afterUser)
-        && afterUser.lastWalletOrderId == orderId
-        && (!needsWallet || (
-          ('walletBalanceIqd' in beforeUser)
-          && ('walletBalanceIqd' in afterUser)
-          && beforeUser.walletBalanceIqd >= data.walletUsedIqd
-          && afterUser.walletBalanceIqd == (beforeUser.walletBalanceIqd - data.walletUsedIqd)
+    function checkOrderUserReservation(orderId, data, needsWallet, needsFirst) {
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return (!needsWallet || (
+          ('lastWalletOrderId' in userDoc)
+          && userDoc.lastWalletOrderId == orderId
+          && ('lastWalletOrderDeductedIqd' in userDoc)
+          && userDoc.lastWalletOrderDeductedIqd == data.walletUsedIqd
         ))
         && (!needsFirst || (
-          ('firstOrderUsed' in beforeUser)
-          && ('firstOrderUsed' in afterUser)
-          && beforeUser.firstOrderUsed == false
-          && afterUser.firstOrderUsed == true
+          ('firstOrderUsed' in userDoc)
+          && userDoc.firstOrderUsed == true
+          && ('lastFirstOrderId' in userDoc)
+          && userDoc.lastFirstOrderId == orderId
         ));
     }
 
