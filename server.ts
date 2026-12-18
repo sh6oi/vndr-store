@@ -112,11 +112,25 @@ function createRateLimiter(bucketName: string, maxRequests: number, windowMs: nu
 
 const ALLOWED_APP_HOSTS = new Set([
   'vndr-store.onrender.com',
+  'www.vndr-store.onrender.com',
   'ais-dev-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app',
   'ais-pre-qsg5bczeyxghlfzpmegnxi-3890821904.europe-west3.run.app',
   'localhost',
   '127.0.0.1',
 ]);
+
+for (const envHostCandidate of [process.env.RENDER_EXTERNAL_HOSTNAME, process.env.RENDER_EXTERNAL_URL, process.env.APP_URL]) {
+  if (!envHostCandidate || typeof envHostCandidate !== 'string') continue;
+  try {
+    const parsed = envHostCandidate.includes('://')
+      ? new URL(envHostCandidate)
+      : new URL(`https://${envHostCandidate}`);
+    const cleanHost = parsed.hostname.toLowerCase();
+    if (cleanHost) ALLOWED_APP_HOSTS.add(cleanHost);
+  } catch {
+    // ignore malformed optional env host
+  }
+}
 
 function isAllowedBrowserOrigin(req: Request): boolean {
   const rawOrigin = req.headers.origin;
@@ -903,10 +917,26 @@ async function startServer() {
   const sensitiveApiLimiter = createRateLimiter('sensitive', 25, 60_000);
 
   app.use('/api', generalApiLimiter, (req: Request, res: Response, next) => {
+    const rawOrigin = req.headers.origin;
+    if (rawOrigin) {
+      res.setHeader('Vary', 'Origin');
+      if (isAllowedBrowserOrigin(req)) {
+        res.setHeader('Access-Control-Allow-Origin', rawOrigin);
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+      }
+    }
+    if (req.method === 'OPTIONS') {
+      if (!isAllowedBrowserOrigin(req)) {
+        res.status(403).end();
+        return;
+      }
+      res.status(204).end();
+      return;
+    }
     if (
       req.method !== 'GET' &&
       req.method !== 'HEAD' &&
-      req.method !== 'OPTIONS' &&
       !isAllowedBrowserOrigin(req)
     ) {
       res.status(403).json({ error: 'مصدر الطلب غير مصرح به.' });

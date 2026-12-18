@@ -239,8 +239,8 @@ service cloud.firestore {
             && data.depositAmountIqd <= 10000
             && (data.totalAfterDiscountIqd <= 4000
               ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 500
-                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 500))
+              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 600
+                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 600))
             && 'asiacellCardNumber' in data
             && data.asiacellCardNumber is string
             && data.asiacellCardNumber.size() >= 6
@@ -253,8 +253,8 @@ service cloud.firestore {
             && data.depositAmountIqd >= 250
             && (data.totalAfterDiscountIqd <= 4000
               ? data.depositAmountIqd <= data.totalAfterDiscountIqd
-              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 500
-                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 500))
+              : (data.depositAmountIqd >= int(data.totalAfterDiscountIqd * 0.25) - 600
+                && data.depositAmountIqd <= int(data.totalAfterDiscountIqd * 0.25) + 600))
             && 'receiptImageUrl' in data
             && isValidReceiptUrl(data.receiptImageUrl)
           )
@@ -385,6 +385,88 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidUserOrderBatchUpdate(userId) {
+      let orderPath = /databases/$(database)/documents/orders/$(incoming().lastWalletOrderId);
+      let afterOrder = getAfter(orderPath).data;
+      return isOwner(userId)
+        && ('referralCode' in existing())
+        && ('walletBalanceIqd' in existing())
+        && ('firstOrderUsed' in existing())
+        && incoming().referralCode == existing().referralCode
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId', 'updatedAt'
+        ])
+        && incoming().walletBalanceIqd <= existing().walletBalanceIqd
+        && incoming().walletBalanceIqd >= 0
+        && (
+          incoming().firstOrderUsed == existing().firstOrderUsed
+          || (existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
+        )
+        && ('lastWalletOrderId' in incoming())
+        && isValidId(incoming().lastWalletOrderId)
+        && !exists(orderPath)
+        && existsAfter(orderPath)
+        && afterOrder.ownerId == userId
+        && afterOrder.walletUsedIqd == (existing().walletBalanceIqd - incoming().walletBalanceIqd)
+        && (
+          !(existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
+          || afterOrder.firstOrderDiscountPercent == 10
+        );
+    }
+
+    function isValidOrderPromoRef(data) {
+      let couponOk = !('promoCode' in data) || (
+        isValidCouponCode(data.promoCode)
+        && get(/databases/$(database)/documents/coupons/$(data.promoCode)).data.active == true
+      );
+      let referralOk = !('referralCode' in data) || (
+        ('referralOwnerId' in data)
+        && isValidOrderReferralDoc(data)
+      );
+      return couponOk && referralOk;
+    }
+
+    function isValidOrderReferralDoc(data) {
+      let refDoc = get(/databases/$(database)/documents/referrals/$(data.referralCode)).data;
+      return refDoc.active == true
+        && refDoc.ownerId == data.referralOwnerId
+        && refDoc.ownerId != request.auth.uid;
+    }
+
+    function isValidOrderUserAtomicState(orderId, data) {
+      let needsWallet = ('walletUsedIqd' in data) && data.walletUsedIqd > 0;
+      let needsFirst = ('firstOrderDiscountPercent' in data) && data.firstOrderDiscountPercent == 10;
+      return (!needsWallet && !needsFirst) || checkOrderUserAtomicDocs(orderId, data, needsWallet, needsFirst);
+    }
+
+    function checkOrderUserAtomicDocs(orderId, data, needsWallet, needsFirst) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let beforeUser = get(userPath).data;
+      let afterUser = getAfter(userPath).data;
+      return afterUser.lastWalletOrderId == orderId
+        && (!needsWallet || (
+          ('walletBalanceIqd' in beforeUser)
+          && beforeUser.walletBalanceIqd >= data.walletUsedIqd
+          && afterUser.walletBalanceIqd == (beforeUser.walletBalanceIqd - data.walletUsedIqd)
+        ))
+        && (!needsFirst || (
+          ('firstOrderUsed' in beforeUser)
+          && beforeUser.firstOrderUsed == false
+          && afterUser.firstOrderUsed == true
+        ));
+    }
+
+    function isValidOrderReceiptProof(data) {
+      return !('receiptImageUrl' in data)
+        || !isValidFirestoreReceiptUrl(data.receiptImageUrl)
+        || (
+          ('receiptImageKey' in data)
+          && isValidReceiptDocId(data.receiptImageKey)
+          && data.receiptImageUrl == ('receipt://' + data.receiptImageKey)
+          && get(/databases/$(database)/documents/depositReceipts/$(data.receiptImageKey)).data.ownerId == request.auth.uid
+        );
+    }
+
     // --- Collection Rules ---
 
     // 1. User Account Root (owner-only single doc access + admin wallet credit)
@@ -408,56 +490,27 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action A: Owner updates profile or performs one-time initialization of referral/wallet fields
+          // Action A: Owner updates profile or performs one-time initialization of referral/wallet/firstOrder fields
           (
             isOwner(userId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'photoUrl', 'referralCode', 'walletBalanceIqd', 'firstOrderUsed', 'updatedAt'
             ])
+            && (!('referralCode' in existing()) || incoming().referralCode == existing().referralCode)
             && (
-              (
-                !('referralCode' in existing())
-                && incoming().walletBalanceIqd == 0
-                && (
-                  !('firstOrderUsed' in existing())
-                    ? incoming().firstOrderUsed == false
-                    : incoming().firstOrderUsed == existing().firstOrderUsed
-                )
-              )
-              ||
-              (
-                incoming().referralCode == existing().referralCode
-                && incoming().walletBalanceIqd == existing().walletBalanceIqd
-                && incoming().firstOrderUsed == existing().firstOrderUsed
-              )
+              !('walletBalanceIqd' in existing())
+                ? incoming().walletBalanceIqd == 0
+                : incoming().walletBalanceIqd == existing().walletBalanceIqd
+            )
+            && (
+              !('firstOrderUsed' in existing())
+                ? incoming().firstOrderUsed == false
+                : incoming().firstOrderUsed == existing().firstOrderUsed
             )
           )
           ||
           // Action B: Owner spends wallet balance & marks firstOrderUsed atomically with a brand-new order
-          (
-            isOwner(userId)
-            && ('referralCode' in existing())
-            && incoming().referralCode == existing().referralCode
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'walletBalanceIqd', 'firstOrderUsed', 'lastWalletOrderId', 'updatedAt'
-            ])
-            && incoming().walletBalanceIqd <= existing().walletBalanceIqd
-            && incoming().walletBalanceIqd >= 0
-            && (
-              incoming().firstOrderUsed == existing().firstOrderUsed
-              || (existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
-            )
-            && ('lastWalletOrderId' in incoming())
-            && isValidId(incoming().lastWalletOrderId)
-            && !exists(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId))
-            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId))
-            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId)).data.ownerId == userId
-            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId)).data.walletUsedIqd == (existing().walletBalanceIqd - incoming().walletBalanceIqd)
-            && (
-              !(existing().firstOrderUsed == false && incoming().firstOrderUsed == true)
-              || getAfter(/databases/$(database)/documents/orders/$(incoming().lastWalletOrderId)).data.firstOrderDiscountPercent == 10
-            )
-          )
+          isValidUserOrderBatchUpdate(userId)
           ||
           // Action C: Admin credits referral reward (3%) or compensation/top-up balance to customer's store wallet
           (
@@ -593,50 +646,9 @@ service cloud.firestore {
         && incoming().status == 'pending'
         && !('depositConfirmedAt' in incoming())
         && (!('referralCredited' in incoming()) || incoming().referralCredited == false)
-        && (!('promoCode' in incoming()) || (
-          isValidCouponCode(incoming().promoCode)
-          && exists(/databases/$(database)/documents/coupons/$(incoming().promoCode))
-          && get(/databases/$(database)/documents/coupons/$(incoming().promoCode)).data.active == true
-        ))
-        && (!('referralCode' in incoming()) || (
-          ('referralOwnerId' in incoming())
-          && exists(/databases/$(database)/documents/referrals/$(incoming().referralCode))
-          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.active == true
-          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.ownerId == incoming().referralOwnerId
-          && get(/databases/$(database)/documents/referrals/$(incoming().referralCode)).data.ownerId != request.auth.uid
-        ))
-        && (
-          !('walletUsedIqd' in incoming())
-          || incoming().walletUsedIqd == 0
-          || (
-            exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd >= incoming().walletUsedIqd
-            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd == (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.walletBalanceIqd - incoming().walletUsedIqd)
-            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastWalletOrderId == orderId
-          )
-        )
-        && (
-          !('firstOrderDiscountPercent' in incoming())
-          || incoming().firstOrderDiscountPercent == 0
-          || (
-            incoming().firstOrderDiscountPercent == 10
-            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.firstOrderUsed == false
-            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.firstOrderUsed == true
-            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastWalletOrderId == orderId
-          )
-        )
-        && (
-          !('receiptImageUrl' in incoming())
-          || !isValidFirestoreReceiptUrl(incoming().receiptImageUrl)
-          || (
-            ('receiptImageKey' in incoming())
-            && isValidReceiptDocId(incoming().receiptImageKey)
-            && incoming().receiptImageUrl == ('receipt://' + incoming().receiptImageKey)
-            && exists(/databases/$(database)/documents/depositReceipts/$(incoming().receiptImageKey))
-            && get(/databases/$(database)/documents/depositReceipts/$(incoming().receiptImageKey)).data.ownerId == request.auth.uid
-          )
-        )
+        && isValidOrderPromoRef(incoming())
+        && isValidOrderUserAtomicState(orderId, incoming())
+        && isValidOrderReceiptProof(incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(orderId)

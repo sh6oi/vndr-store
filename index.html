@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>متجر فندر | تسوق آلاف المنتجات العالمية بالدينار العراقي</title>
     <meta
       name="description"
@@ -55,6 +55,10 @@
       html {
         font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
         scroll-behavior: smooth;
+        max-width: 100%;
+        overflow-x: clip;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
       }
 
       body {
@@ -63,9 +67,12 @@
         color: var(--ink);
         -webkit-font-smoothing: antialiased;
         min-height: 100vh;
+        width: 100%;
+        max-width: 100%;
         display: flex;
         flex-direction: column;
         overflow-x: clip;
+        -webkit-tap-highlight-color: transparent;
         -webkit-user-select: none;
         user-select: none;
       }
@@ -680,7 +687,10 @@
         }
         .search-input {
           height: 42px;
-          font-size: 12.5px;
+          font-size: 16px;
+        }
+        .sort-select {
+          font-size: 16px;
         }
         .search-submit {
           height: 42px;
@@ -1962,6 +1972,8 @@
         display: flex;
         align-items: flex-end;
         justify-content: center;
+        overflow: hidden;
+        overscroll-behavior: contain;
       }
 
       @media (min-width: 640px) {
@@ -1976,11 +1988,19 @@
         max-width: 1024px;
         background: #ffffff;
         border-radius: 18px 18px 0 0;
-        max-height: 93vh;
+        max-height: 93dvh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         border: 1px solid var(--border);
+      }
+
+      @media (max-width: 639px) {
+        .modal-card {
+          max-width: 100vw;
+          border-left: 0;
+          border-right: 0;
+        }
       }
 
       @media (min-width: 640px) {
@@ -2002,6 +2022,7 @@
         justify-content: space-between;
         gap: 12px;
         flex-shrink: 0;
+        min-width: 0;
       }
 
       .modal-top.dark {
@@ -2040,7 +2061,13 @@
 
       .modal-scroll {
         flex: 1;
+        min-width: 0;
+        max-width: 100%;
         overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
       }
 
       /* Welcome & Rotating Entry Offers Popup — Editorial Luxury Boutique */
@@ -2512,20 +2539,30 @@
 
       /* Product Detail Modal — Mobile-First Native Sheet & Desktop Split */
       #product-modal .modal-card {
-        max-height: 95dvh;
+        width: 100%;
+        max-width: 100%;
+        max-height: 92dvh;
         border-radius: 22px 22px 0 0;
+        border-left: 0;
+        border-right: 0;
         animation: modalSheetUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
 
       @media (min-width: 640px) {
         #product-modal .modal-card {
+          max-width: 1024px;
           max-height: 91vh;
           border-radius: 20px;
+          border-left: 1px solid var(--border);
+          border-right: 1px solid var(--border);
         }
       }
 
       #product-modal .modal-scroll {
         padding: 0 !important;
+        overflow-x: hidden;
+        width: 100%;
+        max-width: 100%;
       }
 
       .sheet-grab-wrap {
@@ -2551,12 +2588,14 @@
 
       .detail-grid {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        max-width: 100%;
       }
 
       @media (min-width: 768px) {
         .detail-grid {
-          grid-template-columns: 5fr 7fr;
+          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
         }
       }
 
@@ -2566,6 +2605,10 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
       }
 
       @media (min-width: 768px) {
@@ -2578,10 +2621,12 @@
       .detail-main-img-box {
         position: relative;
         width: 100%;
-        aspect-ratio: 1 / 1;
-        max-height: 44dvh;
+        max-width: 100%;
+        aspect-ratio: 4 / 3;
+        max-height: 37dvh;
         overflow: hidden;
-        background: #ecece6;
+        background: #fafaf7;
+        touch-action: pan-y;
       }
 
       @media (min-width: 768px) {
@@ -2589,15 +2634,22 @@
           aspect-ratio: 3 / 4;
           max-height: none;
           border-radius: 14px;
+          background: #ecece6;
         }
       }
 
       .detail-main-img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
         display: block;
         cursor: zoom-in;
+      }
+
+      @media (min-width: 768px) {
+        .detail-main-img {
+          object-fit: cover;
+        }
       }
 
       .detail-nav-btn {
@@ -2605,8 +2657,8 @@
         top: 50%;
         transform: translateY(-50%);
         z-index: 4;
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.28);
         background: rgba(13, 13, 13, 0.62);
@@ -2668,10 +2720,16 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         overflow-x: auto;
+        overflow-y: hidden;
         padding: 0 12px 2px;
         scrollbar-width: none;
         scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
       }
 
       .detail-thumbs::-webkit-scrollbar {
@@ -2685,8 +2743,8 @@
       }
 
       .detail-thumb-btn {
-        width: 54px;
-        height: 64px;
+        width: 52px;
+        height: 58px;
         padding: 0;
         border-radius: 10px;
         overflow: hidden;
@@ -2712,10 +2770,14 @@
       }
 
       .detail-info {
-        padding: 16px 14px 22px;
+        padding: 14px 14px 20px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
       }
 
       @media (min-width: 640px) {
@@ -2727,10 +2789,12 @@
 
       .detail-title {
         margin: 0;
-        font-size: 16.5px;
+        font-size: 15.5px;
         font-weight: 800;
         line-height: 1.48;
         color: var(--ink);
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       @media (min-width: 640px) {
@@ -2741,20 +2805,22 @@
       }
 
       .detail-price-box {
-        padding: 13px 14px;
+        padding: 12px 13px;
         border-radius: 14px;
         background: #fafaf6;
         border: 1px solid #eaeae2;
+        min-width: 0;
+        max-width: 100%;
       }
 
       .detail-assure-row {
-        margin-top: 10px;
+        margin-top: 9px;
         padding-top: 9px;
         border-top: 1px solid #ecece4;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px 14px;
+        gap: 6px 12px;
         font-size: 11.5px;
         font-weight: 600;
         color: #166534;
@@ -2770,14 +2836,20 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
       }
 
       @media (max-width: 639px) {
         .variant-chip-list.is-colors {
           flex-wrap: nowrap;
           overflow-x: auto;
+          overflow-y: hidden;
           padding-bottom: 4px;
           scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+          touch-action: pan-x;
         }
         .variant-chip-list.is-colors::-webkit-scrollbar {
           display: none;
@@ -2798,6 +2870,7 @@
         gap: 8px;
         cursor: pointer;
         flex-shrink: 0;
+        max-width: 100%;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
 
@@ -2821,15 +2894,21 @@
       }
 
       .size-chip {
-        min-width: 50px;
-        height: 42px;
-        padding: 0 14px;
+        min-width: 48px;
+        min-height: 40px;
+        height: auto;
+        max-width: 100%;
+        padding: 7px 12px;
         border-radius: 10px;
         border: 1.5px solid #dcdcd4;
         background: #f9f9f6;
         color: var(--ink);
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 700;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
         cursor: pointer;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
@@ -2858,6 +2937,44 @@
         border-radius: 12px;
         padding: 10px 14px;
         font-size: 12px;
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      .detail-specs-grid {
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
+        font-size: 12px;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      @media (max-width: 359px) {
+        .detail-specs-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .detail-specs-item {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .detail-specs-item dt {
+        color: #7a7a73;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+
+      .detail-specs-item dd {
+        margin: 2px 0 0;
+        font-weight: 600;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       .stepper {
@@ -2955,6 +3072,8 @@
       .mobile-sticky-cta {
         display: flex;
         align-items: center;
+        width: 100%;
+        max-width: 100%;
         padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
         background: #ffffff;
         border-top: 1px solid #e6e6e0;
@@ -2963,11 +3082,17 @@
         flex-shrink: 0;
       }
 
+      .mobile-sticky-cta .primary-cta {
+        min-width: 0;
+        padding: 0 14px;
+        font-size: 13.5px;
+      }
+
       .mobile-sticky-price {
         display: flex;
         flex-direction: column;
         flex-shrink: 0;
-        min-width: 82px;
+        min-width: 76px;
       }
 
       .mobile-sticky-price-lbl {
@@ -2977,7 +3102,7 @@
       }
 
       .mobile-sticky-price-val {
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 800;
         color: var(--ink);
       }
@@ -3161,6 +3286,14 @@
         color: var(--ink);
         outline: none;
         transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+
+      @media (max-width: 767px) {
+        .field-input,
+        .field-select,
+        .field-textarea {
+          font-size: 16px;
+        }
       }
 
       .field-input,
@@ -5876,19 +6009,32 @@
             } else {
               var existingData = snap.data() || {};
               resolvedCode = existingData.referralCode || defaultRefCode;
-              var walletVal = Math.max(0, Math.round(Number(existingData.walletBalanceIqd) || 0));
-              var firstUsedVal = existingData.firstOrderUsed === true;
+              var hasWalletField =
+                typeof existingData.walletBalanceIqd === 'number' &&
+                Number.isFinite(existingData.walletBalanceIqd);
+              var hasFirstOrderField = typeof existingData.firstOrderUsed === 'boolean';
+              var walletVal = hasWalletField
+                ? Math.max(0, Math.round(Number(existingData.walletBalanceIqd) || 0))
+                : 0;
+              var firstUsedVal = hasFirstOrderField ? existingData.firstOrderUsed === true : false;
               var updatePayload = {
                 displayName: safeDisplayName,
                 updatedAt: serverTimestamp(),
               };
               if (!existingData.referralCode) {
                 updatePayload.referralCode = resolvedCode;
+              }
+              if (!hasWalletField) {
                 updatePayload.walletBalanceIqd = 0;
-                updatePayload.firstOrderUsed = firstUsedVal;
                 walletVal = 0;
               }
-              if (safePhoto) updatePayload.photoUrl = safePhoto;
+              if (!hasFirstOrderField) {
+                updatePayload.firstOrderUsed = false;
+                firstUsedVal = false;
+              }
+              if (safePhoto && safePhoto !== existingData.photoUrl) {
+                updatePayload.photoUrl = safePhoto;
+              }
               await updateDoc(userRef, updatePayload);
               state.userAccountDoc = {
                 uid: user.uid,
@@ -6452,6 +6598,11 @@
             openAuthModal('address');
             return;
           }
+          if (state.authUser.emailVerified === false) {
+            state.orderActionError = 'يرجى تأكيد البريد الإلكتروني لحسابك أولاً قبل إرسال الطلب.';
+            renderCartDrawer();
+            return;
+          }
           if (!state.deliveryProfile) {
             closeCartDrawer();
             openAuthModal('address');
@@ -6474,6 +6625,42 @@
           state.placingOrder = true;
           state.orderActionError = null;
           renderCartDrawer();
+
+          // Ensure account wallet/first-order state and active promo/referral are fresh in Firestore
+          try {
+            await syncUserAccountDoc(state.authUser);
+            if (!state.userAccountDoc) {
+              throw new Error('ACCOUNT_SYNC_MISSING');
+            }
+          } catch (syncErr) {
+            state.placingOrder = false;
+            state.orderActionError =
+              'تعذر مزامنة بيانات حسابك قبل تثبيت الطلب. يرجى تحديث الصفحة أو إعادة تسجيل الدخول والمحاولة مجدداً.';
+            renderCartDrawer();
+            return;
+          }
+
+          if (state.appliedPromo && state.appliedPromo.code) {
+            try {
+              var refreshedPromo = await validatePromoCodeInFirestore(state.appliedPromo.code);
+              if (
+                refreshedPromo.isReferral &&
+                refreshedPromo.ownerId === state.authUser.uid
+              ) {
+                throw new Error('لا يمكنك استخدام كود الدعوة الخاص بك شخصياً.');
+              }
+              state.appliedPromo = refreshedPromo;
+            } catch (promoErr) {
+              state.appliedPromo = null;
+              state.placingOrder = false;
+              state.orderActionError =
+                (promoErr && promoErr.message) ||
+                'كود الخصم أو الدعوة المستخدم لم يعد متاحاً حالياً.';
+              void syncCartToFirestore();
+              renderCartDrawer();
+              return;
+            }
+          }
 
           // Re-anchor prices against authoritative catalog and verify live prices if API is present
           state.cartItems = state.cartItems.map(reanchorCartItem);
@@ -6621,9 +6808,12 @@
           if (method === 'asiacell') {
             orderPayload.asiacellCardNumber = String(state.checkoutAsiacellCard || '').trim().slice(0, 40);
           } else if (method !== 'wallet') {
-            orderPayload.receiptImageUrl = String(state.receiptUploadState.url).slice(0, 500);
-            if (state.receiptUploadState.key) {
-              orderPayload.receiptImageKey = String(state.receiptUploadState.key).slice(0, 300);
+            var proofUrl = String(state.receiptUploadState.url || '').trim().slice(0, 500);
+            var parsedReceiptKey = parseFirestoreReceiptId(proofUrl);
+            var proofKey = String(state.receiptUploadState.key || parsedReceiptKey || '').trim().slice(0, 300);
+            orderPayload.receiptImageUrl = proofUrl;
+            if (proofKey) {
+              orderPayload.receiptImageKey = proofKey;
             }
           }
           if (state.appliedPromo && state.appliedPromo.code && String(state.appliedPromo.code).length <= 24) {
@@ -8699,6 +8889,9 @@
           els.productModal.classList.remove('hidden');
           document.body.style.overflow = 'hidden';
           renderProductModal();
+          var modalSc =
+            els.productModalContent && els.productModalContent.querySelector('.modal-scroll');
+          if (modalSc) modalSc.scrollTop = 0;
           if (state.hasLiveApi && !product.isCustom) {
             loadLiveProductDetail(product.goodsId);
           }
@@ -8948,15 +9141,15 @@
           var attrsHtml = '';
           if (detail && detail.attributes && detail.attributes.length > 0) {
             attrsHtml =
-              '<div style="padding-top:16px;border-top:1px solid #ecece6;">' +
+              '<div style="padding-top:14px;border-top:1px solid #ecece6;min-width:0;">' +
               '<h3 style="margin:0 0 10px;font-size:12px;font-weight:700;">مواصفات المنتج في متجر فندر</h3>' +
-              '<dl style="margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:12px;">';
+              '<dl class="detail-specs-grid">';
             detail.attributes.forEach(function (attr) {
               attrsHtml +=
-                '<div style="display:flex;flex-direction:column;">' +
-                '<dt style="color:#7a7a73;">' +
+                '<div class="detail-specs-item">' +
+                '<dt>' +
                 escapeHtml(brandClean(attr.name)) +
-                '</dt><dd style="margin:2px 0 0;font-weight:500;">' +
+                '</dt><dd>' +
                 escapeHtml(brandClean(attr.value)) +
                 '</dd></div>';
             });
@@ -9007,7 +9200,7 @@
             icon('x', 20) +
             '</button></div>' +
             '<div class="modal-scroll"><div class="detail-grid">' +
-            '<div class="detail-gallery"><div class="detail-main-img-box">' +
+            '<div class="detail-gallery"><div id="detail-main-img-box" class="detail-main-img-box">' +
             (currentImage
               ? '<img id="detail-main-img-el" class="detail-main-img" src="' +
                 escapeHtml(currentImage) +
@@ -13054,10 +13247,49 @@
           openCartDrawer();
         });
 
-        // Backdrop clicks & Escape key
+        // Backdrop clicks, mobile gallery swipe & Escape key
         els.productModal.addEventListener('click', function (e) {
           if (e.target === els.productModal) closeProductModal();
         });
+        (function bindDetailGallerySwipe() {
+          var touchStartX = 0;
+          var touchStartY = 0;
+          els.productModal.addEventListener(
+            'touchstart',
+            function (e) {
+              var box = e.target && e.target.closest && e.target.closest('#detail-main-img-box');
+              if (!box || !e.touches || e.touches.length !== 1) return;
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+            },
+            { passive: true }
+          );
+          els.productModal.addEventListener(
+            'touchend',
+            function (e) {
+              if (!touchStartX || !e.changedTouches || e.changedTouches.length !== 1) return;
+              var box = e.target && e.target.closest && e.target.closest('#detail-main-img-box');
+              var dx = e.changedTouches[0].clientX - touchStartX;
+              var dy = e.changedTouches[0].clientY - touchStartY;
+              touchStartX = 0;
+              touchStartY = 0;
+              if (!box || Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+              var detImgs =
+                state.productDetail && state.productDetail.images && state.productDetail.images.length > 0
+                  ? state.productDetail.images.slice(0, 8)
+                  : state.selectedProduct
+                    ? [state.selectedProduct.image, state.selectedProduct.hoverImage].filter(Boolean)
+                    : [];
+              if (detImgs.length > 1) {
+                var step = dx < 0 ? 1 : -1;
+                state.activeImageIdx =
+                  (state.activeImageIdx + step + detImgs.length) % detImgs.length;
+                renderProductModal();
+              }
+            },
+            { passive: true }
+          );
+        })();
         els.cartDrawer.addEventListener('click', function (e) {
           if (e.target === els.cartDrawer) closeCartDrawer();
         });
